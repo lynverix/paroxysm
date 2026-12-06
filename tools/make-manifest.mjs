@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const root = fileURLToPath(new URL("..", import.meta.url));
 
-const SKIP_DIRS = new Set([".git", "tools", "node_modules"]);
+const SKIP_DIRS = new Set([".git", "tools", "node_modules", "apps-script"]);
 const SKIP_FILES = new Set(["m.json", "m.local.json", "index.svg", "loader-sw.js", "sw.js", "protected.sha256", ".gitattributes", ".gitignore"]);
 const SKIP_EXT = [".md", ".py"];
 

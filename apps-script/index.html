@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_blank">
+    <style>
+        html, body { height: 100%; margin: 0; }
+        body {
+            --accent: #ae72df;
+            --bg: color-mix(in srgb, var(--accent) 4.5%, #000);
+            --surface: color-mix(in srgb, var(--accent) 12%, #000);
+            --text: color-mix(in srgb, var(--accent) 8%, #f4f4f5);
+            --text-2: color-mix(in srgb, var(--accent) 10%, #a1a1aa);
+            position: relative;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--text);
+            font: 14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        .load { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; transition: opacity .3s ease; }
+        .load.gone { opacity: 0; pointer-events: none; }
+        .mark { font-size: 34px; font-weight: 600; letter-spacing: -.02em; }
+        .logo { width: 240px; height: auto; display: none; }
+        .logo.on { display: block; }
+        .logo.on + .mark { display: none; }
+        .status { color: var(--text-2); min-height: 21px; text-align: center; max-width: 420px; padding: 0 24px; }
+        .track { width: 240px; height: 6px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+        .track.off { visibility: hidden; }
+        .fill { width: 0; height: 100%; border-radius: 999px; background: var(--accent); transition: width .2s ease; }
+        .btn { display: none; height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--accent); color: #000; font: inherit; font-weight: 500; cursor: pointer; }
+        .btn.on { display: inline-block; }
+        .app { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; background: var(--bg); }
+        .app.on { visibility: visible; }
+        @media (prefers-reduced-motion: reduce) { .load, .fill { transition: none; } }
+    </style>
+</head>
+<body>
+    <div class="load" id="load">
+        <img class="logo" id="logo" alt="paroxysm">
+        <div class="mark">paroxysm</div>
+        <div class="status" id="status"></div>
+        <div class="track off" id="track"><div class="fill" id="fill"></div></div>
+        <button class="btn" id="btn" type="button"></button>
+    </div>
+    <script>
+// apps script copy of index.svg's outer launcher: finds a server and embeds its index.svg
+(() => {
+    const HOMES = [
+        "https://cdn.jsdelivr.net/gh/lynverix/paroxysm@main/",
+        "https://fastly.jsdelivr.net/gh/lynverix/paroxysm@main/",
+        "https://gcore.jsdelivr.net/gh/lynverix/paroxysm@main/"
+    ];
+    const ALLOW = "fullscreen; autoplay; clipboard-read; clipboard-write; microphone; camera; display-capture; encrypted-media; picture-in-picture; gamepad; screen-wake-lock";
+    const SAVED = "paroxysm:home";
+    const unreachable = "Couldn't reach a paroxysm server. Check your connection and try again.";
+    const $ = id => document.getElementById(id);
+    const show = text => { $("status").textContent = text; };
+    const bar = f => { $("track").classList.remove("off"); $("fill").style.width = Math.round(Math.min(1, f) * 100) + "%"; };
+    const button = (label, fn) => { const b = $("btn"); b.textContent = label; b.onclick = fn; b.classList.add("on"); };
+    const fail = (text, label = "Try again", fn = () => location.reload()) => {
+        show(text);
+        $("track").classList.add("off");
+        button(label, fn);
+    };
+
+    // one mirror every 1.5 s; first to answer wins and the rest are cancelled
+    function race(homes) {
+        return new Promise((resolve, reject) => {
+            let left = homes.length, won = false;
+            const aborts = [];
+            homes.forEach((home, i) => setTimeout(() => {
+                if (won) return;
+                const ctl = new AbortController();
+                aborts.push(ctl);
+                const timer = setTimeout(() => ctl.abort(), 6000);
+                fetch(home + "index.svg", { cache: "no-store", signal: ctl.signal })
+                    .then(r => {
+                        if (!r.ok) throw new Error("HTTP " + r.status);
+                        if (won) return;
+                        won = true;
+                        aborts.forEach(a => a !== ctl && a.abort());
+                        resolve(home);
+                    })
+                    .catch(err => {
+                        console.warn("[paroxysm] server did not answer:", home, err.message);
+                        if (--left === 0 && !won) reject(new Error("no server answered"));
+                    })
+                    .finally(() => clearTimeout(timer));
+            }, i * 1500));
+        });
+    }
+
+    async function start() {
+        show("Finding a server…");
+        let home, saved = null, offline = false;
+        try { saved = localStorage.getItem(SAVED); } catch {}
+        try {
+            home = await race(HOMES);
+            try { localStorage.setItem(SAVED, home); } catch {}
+        } catch {
+            // installed copy can still open from its worker's cache when the server is blocked
+            if (!HOMES.includes(saved)) return fail(unreachable);
+            home = saved;
+            offline = true;
+        }
+        const img = $("logo");
+        img.onload = () => img.classList.add("on");
+        img.src = home + "assets/paroxysm/paroxysm_darkmode_logo.png";
+        // sandbox only lets a click leave this frame so fallback opens a new tab
+        const direct = () => window.open(home + "index.svg?ld=0", "_blank");
+        if (!navigator.serviceWorker) return fail("This browser can't run paroxysm here.", "Open paroxysm in a new tab", direct);
+        show("Connecting…");
+        const frame = document.createElement("iframe");
+        frame.className = "app";
+        frame.allow = ALLOW;
+        frame.src = home + "index.svg";
+        let heard = false;
+        setTimeout(() => {
+            if (heard) return;
+            if (offline) return fail(unreachable);
+            show("This is taking longer than usual.");
+            button("Open in a new tab", direct);
+        }, offline ? 10000 : 20000);
+        addEventListener("message", e => {
+            const d = e.data;
+            if (e.source !== frame.contentWindow || typeof d?.ld !== "string") return;
+            heard = true;
+            if (d.ld === "status") show(String(d.text));
+            else if (d.ld === "progress") { bar(d.done / d.total); show(`Downloading paroxysm… ${d.done} of ${d.total}`); }
+            else if (d.ld === "error") fail(String(d.text));
+            else if (d.ld === "nosw") fail("paroxysm can't start its service worker inside Google's page.", "Open paroxysm in a new tab", direct);
+            else if (d.ld === "ready") { frame.classList.add("on"); $("load").classList.add("gone"); }
+        });
+        document.body.append(frame);
+    }
+
+    start();
+})();
+    </script>
+</body>
+</html>
