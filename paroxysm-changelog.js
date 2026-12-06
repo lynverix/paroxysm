@@ -1,6 +1,17 @@
 // changelog shown at paroxysm://changelog, newest first; kinds: added, improved, fixed, removed
 window.PAROXYSM_CHANGELOG = [
     {
+        version: "1.0.1",
+        date: "2026-12-06",
+        summary: "Harder to block, easier to read.",
+        changes: [
+            ["improved", "Addresses of the sites you visit are scrambled inside paroxysm's own page addresses"],
+            ["improved", "If every paroxysm server gets blocked, paroxysm still opens the copy you already have"],
+            ["improved", "Updates come through the proxy server when the usual download servers are blocked"],
+            ["removed", "The usage box on the AI page; AI settings now has its own button in the sidebar"]
+        ]
+    },
+    {
         version: "1.0.0",
         date: "2026-11-23",
         summary: "The first stable release.",
