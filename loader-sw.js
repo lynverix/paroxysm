@@ -63,9 +63,56 @@ async function verified(sig) {
     return false;
 }
 
+// wisp tunnel for when https is blocked: epoxy from installed build, server shell last used then config list
+let tunnel = null;
+
+function probe(url) {
+    return new Promise((resolve, reject) => {
+        const ws = new WebSocket(url);
+        const timer = setTimeout(() => { ws.close(); reject(new Error("timed out")); }, 5000);
+        ws.onopen = () => { clearTimeout(timer); ws.close(); resolve(); };
+        ws.onerror = () => { clearTimeout(timer); reject(new Error("connection failed")); };
+    });
+}
+
+async function openTunnel() {
+    const m = manifest ?? (await readState("current")) ?? (await readState("next"));
+    const cache = m && await caches.open(cacheOf(m));
+    const [epoxy, config] = cache ? await Promise.all(["epoxy/index.js", "paroxysm.config.js"].map(p => cache.match(urlOf(p)))) : [];
+    if (!epoxy) throw new Error("no installed build to tunnel with");
+    if (!self.EpoxyTransport) new Function(await epoxy.text()).call(self);
+    const win = {};
+    if (config) new Function("window", await config.text())(win);
+    const decode = s => { try { return atob(s).split("").reverse().join(""); } catch { return ""; } };
+    const servers = new Set([(await readState("wisp"))?.url, ...(win.PAROXYSM_CONFIG?.wispServers ?? []).map(decode)].filter(Boolean));
+    for (const url of servers) {
+        try {
+            await probe(url);
+            const t = new self.EpoxyTransport.default({ wisp: url });
+            await t.init();
+            log("https blocked, downloading through wisp server", url);
+            return t;
+        } catch (err) { console.warn("[paroxysm] loader: wisp server failed:", url, err.message); }
+    }
+    throw new Error("no wisp server answered");
+}
+
+async function viaTunnel(url) {
+    tunnel ??= openTunnel().catch(err => { tunnel = null; throw err; });
+    const t = await tunnel;
+    try {
+        const r = await t.request(new URL(url), "GET", null, [], undefined);
+        return new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers });
+    } catch (err) { tunnel = null; throw err; }
+}
+
+const direct = url => fetch(url, { cache: "no-store" });
+// signature and sha-256 checks make tunnelled copies as safe as direct ones
+const routes = () => LOCAL || DEV ? [direct] : [direct, viaTunnel];
+
 // online only signed text in sig.m counts and plain fields are ignored; localhost also takes unsigned m.local.json
-async function readManifest(url) {
-    const r = await fetch(url, { cache: "no-store" });
+async function readManifest(url, get = direct) {
+    const r = await get(url);
     if (!r.ok) throw new Error(url + ": HTTP " + r.status);
     const data = await r.json();
     let m;
@@ -85,7 +132,11 @@ async function fetchManifest() {
         for (const url of HEADS) { try { return await readManifest(url); } catch {} }
         throw new Error("no m.local.json or m.json found");
     }
-    const found = (await Promise.allSettled(HEADS.map(readManifest))).filter(r => r.status === "fulfilled").map(r => r.value);
+    let found = [];
+    for (const get of routes()) {
+        found = (await Promise.allSettled(HEADS.map(url => readManifest(url, get)))).filter(r => r.status === "fulfilled").map(r => r.value);
+        if (found.length) break;
+    }
     if (!found.length) throw new Error("no manifest could be read");
     return found.reduce((a, b) => b.seq > a.seq ? b : a);
 }
@@ -95,9 +146,9 @@ const basesOf = m => [...(GH && COMMIT.test(m.ref) ? [`${ORIGIN}/gh/${GH[1]}/${G
 
 async function download(m, path, cache) {
     let error;
-    for (const base of basesOf(m)) {
+    for (const get of routes()) for (const base of basesOf(m)) {
         try {
-            const r = await fetch(urlOf(path, base), { cache: "no-store" });
+            const r = await get(urlOf(path, base));
             if (!r.ok) throw new Error(path + ": HTTP " + r.status);
             const data = await r.arrayBuffer();
             if (b64(await crypto.subtle.digest("SHA-256", data)) !== m.files[path][0]) throw new Error(path + " failed its sha-256 check");
@@ -185,6 +236,23 @@ function appReady() {
     })().catch(err => { app = null; throw err; });
 }
 
+// index.svg is outside m.json; last good copy opens installed build when its server is blocked
+async function entry(request) {
+    const cache = await caches.open(STATE);
+    const key = ORIGIN + BASE + "__entry";
+    try {
+        const r = await fetch(request);
+        if (!r.ok || !r.headers.get("content-type")?.includes("svg")) throw new Error("HTTP " + r.status);
+        await cache.put(key, r.clone());
+        return r;
+    } catch (err) {
+        const saved = await cache.match(key);
+        if (!saved) throw err;
+        log("index.svg unreachable (" + err.message + "), using saved copy");
+        return saved;
+    }
+}
+
 const failure = (status, text) => new Response(text, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
 async function respond(e, url) {
@@ -204,6 +272,7 @@ async function respond(e, url) {
     if (answer) return answer;
     if (DEV) return fetch(e.request);
     const path = decodeURIComponent(url.pathname.slice(BASE.length)) || "index.html";
+    if (path === "index.svg" && e.request.mode === "navigate") return entry(e.request);
     if (e.request.method !== "GET" || !manifest.files[path]) return fetch(e.request);
     if (e.request.mode === "navigate" && path === "index.html") {
         await promote();
@@ -227,6 +296,7 @@ self.addEventListener("install", e => e.waitUntil((async () => {
         let done = 0;
         await each(m.boot, 4, async p => { await file(m, p); notify({ ld: "progress", done: ++done, total: m.boot.length }); });
         await writeState("next", m);
+        await entry(new Request(urlOf("index.svg"))).catch(() => {});
         log("installed build", m.seq, "(" + m.boot.length + " files checked)");
     }
     await self.skipWaiting();
@@ -252,6 +322,10 @@ self.addEventListener("fetch", e => {
 self.addEventListener("message", e => {
     if (e.data?.ld === "status") {
         e.waitUntil(appReady().catch(() => {}).then(() => e.source?.postMessage({ ld: "status", dev: DEV, seq: manifest?.seq ?? null, ref: manifest?.ref ?? null })));
+        return;
+    }
+    if (e.data?.ld === "wisp") {
+        if (/^wss?:\/\/\S+$/i.test(e.data.url)) e.waitUntil(writeState("wisp", { url: e.data.url }));
         return;
     }
     e.waitUntil(appReady().then(h => dispatch(h, "message", e)));

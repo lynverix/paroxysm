@@ -42,7 +42,8 @@ Everything else lives in the menu (top right) and in Settings.
 ## Good to know
 
 - **Connection trouble?** paroxysm comes with several servers and uses the first one that answers. If things feel slow or stuck, try **Reconnect** or **Find best server** in the menu. You can also pick a server yourself, or add your own, in Settings > Proxy.
-- **Blocked network?** paroxysm loads from jsDelivr and tries other jsDelivr addresses if the first one is blocked. Each address keeps its own settings, so you'll start fresh after a switch.
+- **Blocked network?** paroxysm loads from jsDelivr and tries other jsDelivr addresses if the first one is blocked. Each address keeps its own settings, so you'll start fresh after a switch. If every address gets blocked after you've used paroxysm once, it still opens the copy it already has, and it downloads updates through its proxy server instead. Updates stay checked and signed either way.
+- **Scrambled addresses.** Sites you visit don't show up as readable addresses inside paroxysm's own page addresses, only as a jumble of letters and numbers. Your address bar still shows the real address. This keeps addresses from being read at a glance; it isn't encryption.
 - **Your privacy, honestly:**
   - Tab and bookmark icons come from Google's favicon service, so Google sees which sites they're for.
   - AI keys and your Puter sign-in are saved in your browser. Other web apps opened from downloaded files could read them, so use keys you can easily replace.
@@ -51,7 +52,7 @@ Everything else lives in the menu (top right) and in Settings.
 
 ## When something goes wrong
 
-- **A tab says "Cannot GET /~/sj/..."**: paroxysm usually sorts this out on its own within a second or two. If it doesn't, press F5.
+- **A tab says "Cannot GET ..."**: paroxysm usually sorts this out on its own within a second or two. If it doesn't, press F5.
 - **The whole tab crashes** ("This page is having a problem", `STATUS_BREAKPOINT`, or a sad-tab picture): that's a Chrome bug with page animations on some sites ([Scramjet issue 222](https://github.com/MercuryWorkshop/scramjet/issues/222)). paroxysm already works around it on YouTube. If you hit it somewhere else, let us know so we can add that site.
 - **Nothing loads at all**: try **Find best server** in the menu. If none of the servers answer, your network may block them; adding one that works for you in Settings > Proxy can help.
 - **paroxysm won't start**: check your connection and press **Try again**. If your browser won't let paroxysm run inside the file, it opens its online copy instead.
@@ -74,7 +75,7 @@ python -m http.server 8080
 
 Then visit `http://localhost:8080/`. VS Code's Live Server works too.
 
-The service worker (`loader-sw.js`) only serves files whose SHA-256 matches the manifest. After you change a file, run `node tools/make-manifest.mjs` (Node 20 or newer, no packages needed); it writes `m.local.json`, which the worker reads first on localhost. If you'd rather skip the checks while you work, add `?dev` to the address. Live Server switches to dev mode on its own, because it changes every HTML file it serves.
+The service worker (`loader-sw.js`) only serves files whose SHA-256 matches the manifest. Online, when jsDelivr and GitHub can't be reached, it loads Epoxy from the build it already has and fetches the signed manifest and files through a wisp server (the one the shell last used, then the built-in list). It also keeps the last good `index.svg`, so the launcher can open an installed copy when every server is blocked. After you change a file, run `node tools/make-manifest.mjs` (Node 20 or newer, no packages needed); it writes `m.local.json`, which the worker reads first on localhost. If you'd rather skip the checks while you work, add `?dev` to the address. Live Server switches to dev mode on its own, because it changes every HTML file it serves.
 
 ### How the project is laid out
 
@@ -88,7 +89,7 @@ The service worker (`loader-sw.js`) only serves files whose SHA-256 matches the 
 | `paroxysm.config.js` | The encoded wisp server list, the version and the credit lines in Settings > About |
 | `paroxysm-settings.js`, `paroxysm-cloak.js`, `paroxysm-rise.js`, `newtab-bg.js` | Settings storage, cloaking, the entrance animation and the Home background (Color Bends with Three.js from a CDN; its `PROPS` block holds the colours and speed) |
 | `loader-sw.js`, `m.json` | The service worker and the signed release manifest. The worker downloads each release's files from their exact commit, checks them, serves them from its cache and runs the Scramjet controller's worker code inside itself |
-| `paroxysm-adapter.js`, `sw-glue.js`, `paroxysm-transport.js`, `paroxysm-outer.js` | Small layers around the engine: run from any folder, register `loader-sw.js`, skip view transitions on YouTube, reconnect after a wisp drop, and pass the tab title and icon to the launcher |
+| `paroxysm-adapter.js`, `sw-glue.js`, `paroxysm-transport.js`, `paroxysm-outer.js` | Small layers around the engine: run from any folder, scramble proxied addresses (the controller's `prefix` and `codec`), register `loader-sw.js`, skip view transitions on YouTube, reconnect after a wisp drop, and pass the tab title and icon to the launcher |
 | `scramjet/`, `controller/`, `epoxy/`, `sw.js` | The proxy engine: Scramjet 2.1.0, controller 0.1.0 and Epoxy transport 3.0.2. Leave these alone; `python verify_protected.py` checks them against `protected.sha256` |
 | `tools/` | `make-manifest.mjs` (local test manifest), `release.mjs` (publishing), `keygen.mjs` (signing key) and `epoxy/` (rebuilds `epoxy/index.js`) |
 | `encode_wisp.py` | Turns a text file of `wss://` URLs into entries for `paroxysm.config.js` |

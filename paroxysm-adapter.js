@@ -2,10 +2,26 @@
 (() => {
     const base = new URL(".", location.href).pathname;
     Object.assign($scramjetController.config, {
-        prefix: base + "~/sj/",
+        prefix: base + "Kw3vRn8p/",
         scramjetPath: base + "scramjet/scramjet.js",
         injectPath: base + "controller/controller.inject.js",
-        wasmPath: base + "scramjet/scramjet.wasm"
+        wasmPath: base + "scramjet/scramjet.wasm",
+        // proxied addresses as xor'd hex; functions get stringified into proxied pages so no outside references
+        codec: {
+            encode: s => {
+                if (!s) return s;
+                const k = [83, 17, 201, 66, 9, 144, 230, 58, 115];
+                let out = "";
+                new TextEncoder().encode(s).forEach((b, i) => { out += ((b ^ k[i % k.length]) + 256).toString(16).slice(1); });
+                return out;
+            },
+            decode: s => {
+                if (!s) return s;
+                if (!/^(?:[0-9a-f]{2})+$/i.test(s)) { try { return decodeURIComponent(s); } catch { return s; } }
+                const k = [83, 17, 201, 66, 9, 144, 230, 58, 115];
+                return new TextDecoder().decode(Uint8Array.from(s.match(/../g), (h, i) => parseInt(h, 16) ^ k[i % k.length]));
+            }
+        }
     });
 
     // chromium crashes tab (STATUS_BREAKPOINT) on view transitions in proxied youtube; scramjet issue 222

@@ -209,6 +209,9 @@
         init = async function () {
             activeServerIdx = await findWispServer();
             activeServerId = WISP_SERVERS[activeServerIdx]?.id ?? null;
+            const url = WISP_SERVERS[activeServerIdx]?.url;
+            // loader worker tunnels its own downloads through same server when cdns are blocked
+            if (url) navigator.serviceWorker?.controller?.postMessage({ ld: "wisp", url });
             return initWithServer();
         };
 
@@ -373,9 +376,9 @@
 
         // prefix comes from controller config
         function proxiedUrlPattern() {
-            const prefix = $scramjetController.config?.prefix ?? "/~/sj/";
+            const prefix = $scramjetController.config.prefix;
             const escaped = prefix.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
-            return new RegExp("https?:\\/\\/[^/]+" + escaped + "[^/]+\\/[^/]+\\/(https?.+)");
+            return new RegExp("https?:\\/\\/[^/]+" + escaped + "[^/]+\\/[^/]+\\/([^?#]+)");
         }
 
         function routeKeyFor(url) {
@@ -532,7 +535,7 @@
                     const raw = win.location.href;
                     if (raw && raw !== "about:blank") {
                         const match = raw.match(proxiedUrlPattern());
-                        const realUrl = match ? decodeURIComponent(match[1].split("?")[0]) : raw;
+                        const realUrl = match ? $scramjetController.config.codec.decode(match[1]) : raw;
                         if (realUrl !== tab.url) {
                             tab.url = realUrl;
                             updateTabFavicon(tab, realUrl);
