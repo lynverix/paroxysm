@@ -48,21 +48,6 @@
         .acts .icon { width: 13px; height: 13px; }
         .none { padding: var(--s5) var(--s3); color: var(--text-3); font-size: 12.5px; }
 
-        .usage { padding: var(--s3) var(--s4); background: var(--surface-2); border-radius: 18px; color: var(--text-2); font-size: 12px; }
-        .u-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s2); color: var(--text); font-weight: 600; }
-        .u-top span { display: inline-flex; align-items: center; gap: 6px; }
-        .u-top .icon { width: 14px; height: 14px; }
-        .badge { padding: 2px 7px; border-radius: var(--pill); background: var(--surface-3); color: var(--text-2); font-size: 10px; font-weight: 600; letter-spacing: .04em; }
-        .bar { height: 4px; border-radius: 4px; background: var(--surface-3); overflow: hidden; margin-bottom: var(--s2); }
-        .bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--accent); transition: width .3s var(--ease); }
-        .u-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px var(--s3); }
-        .u-grid span:nth-child(even) { text-align: right; }
-        .u-reset { margin-top: var(--s2); color: var(--text-3); font-size: 11px; }
-        .u-foot { margin-top: var(--s3); }
-        .u-foot button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 32px; border-radius: var(--pill); background: var(--surface-3); color: var(--text-2); font-size: 12px; font-weight: 500; transition: background .12s var(--ease), color .12s var(--ease); }
-        .u-foot button:hover { background: var(--accent-soft); color: var(--text); }
-        .u-foot .icon { width: 14px; height: 14px; }
-
         /* main */
         .main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
         .m-head { display: flex; align-items: center; gap: var(--s3); height: 52px; padding: 0 var(--s4) 0 var(--s5); flex: none; }
@@ -226,7 +211,6 @@
         <symbol id="i-square" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /></symbol>
         <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /><path d="M20 2v4" /><path d="M22 4h-4" /><circle cx="4" cy="20" r="2" /></symbol>
         <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
-        <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol>
         <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
         <symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol>
@@ -244,7 +228,7 @@
         <button class="sb-new" id="newChat" data-rise><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span>New chat</span></button>
         <label class="sb-search" data-rise><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg><input id="chatSearch" type="text" placeholder="Search chats…" autocomplete="off" spellcheck="false" aria-label="Search chats"></label>
         <div class="sb-list" id="chatList" data-rise></div>
-        <div class="usage" id="usage" data-rise></div>
+        <button class="sb-new" id="aiSettings" data-rise><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>AI settings</span></button>
     </aside>
 
     <main class="main">
@@ -403,23 +387,10 @@
 
         function sourceKind() { return AI.resolve(currentModel())?.kind ?? "none"; }
         function renderUsage() {
-            const kind = sourceKind(), u = AI.usage.get(), cap = AI.settings.get().cap, reset = "Resets " + timeText(AI.nextReset());
-            const capped = kind !== "own" && kind !== "puter";
-            const left = Math.max(0, cap - u.capped);
-            const badge = kind === "own" ? "YOUR KEY" : kind === "shared" ? "SHARED" : kind === "puter" ? "PUTER" : kind === "quick" ? "QUICK" : "NO KEY";
-            const box = $("usage");
-            box.replaceChildren(
-                h("div", { class: "u-top" }, h("span", {}, icon("gauge"), "Usage"), h("span", { class: "badge", text: badge })),
-                h("div", { class: "bar" }, h("i", { style: `width:${capped ? Math.min(100, Math.round(u.capped / cap * 100)) : 0}%` })),
-                h("div", { class: "u-grid" },
-                    h("span", { text: capped ? `${u.capped}/${cap}` : `${u.own} today` }), h("span", { text: capped ? `${left} left` : kind === "puter" ? "Puter's own limit" : "no limit here" }),
-                    h("span", { text: u.chars.toLocaleString() + " chars" }), h("span", { text: u.images + " images" })),
-                h("div", { class: "u-reset", text: reset }),
-                h("div", { class: "u-foot" }, h("button", { onclick: () => openSettings() }, icon("settings"), "AI settings")));
-            const meter = capped
-                ? `${u.capped}/${cap} today · ${left} remaining · ${reset.toLowerCase()}`
+            const kind = sourceKind(), u = AI.usage.get(), cap = AI.settings.get().cap;
+            $("meter").textContent = kind !== "own" && kind !== "puter"
+                ? `${u.capped}/${cap} today · ${Math.max(0, cap - u.capped)} remaining · ${("Resets " + timeText(AI.nextReset())).toLowerCase()}`
                 : kind === "puter" ? `${u.own} today · Puter has its own monthly allowance` : `${u.own} today on your key · no paroxysm limit`;
-            $("meter").textContent = meter;
         }
 
         function renderHeader() {
@@ -715,6 +686,7 @@
         $("sbHide").addEventListener("click", () => setSidebar(false));
         $("sbShow").addEventListener("click", () => setSidebar(true));
         $("newChat").addEventListener("click", newChat);
+        $("aiSettings").addEventListener("click", () => openSettings());
         $("chatSearch").addEventListener("input", e => { query = e.target.value; renderList(); });
         $("delChat").addEventListener("click", () => deleteChat(chat.id));
         $("chatTitle").addEventListener("click", () => { if (chat.messages.length) renameChat(chat.id); });
