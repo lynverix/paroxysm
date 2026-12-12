@@ -1,6 +1,16 @@
 // changelog shown at paroxysm://changelog, newest first; kinds: added, improved, fixed, removed
 window.PAROXYSM_CHANGELOG = [
     {
+        version: "1.0.2",
+        date: "2026-12-11",
+        summary: "Sites load again.",
+        changes: [
+            ["fixed", "Every site failed with \"tls handshake eof\" because the old servers stopped opening sites"],
+            ["improved", "A new list of 93 servers, with the first 10 shown in Settings > Proxy and a Show more button for the rest"],
+            ["improved", "paroxysm checks that a server really opens sites, and skips the ones that don't"]
+        ]
+    },
+    {
         version: "1.0.1",
         date: "2026-12-06",
         summary: "Harder to block, easier to read.",
