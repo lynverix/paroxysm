@@ -2,7 +2,7 @@
 // add ?tab=<name> to the /exec link to open disguised; google only lets the title and icon be set here, once per load
 const DISGUISES = {
   docs: ["Untitled document - Google Docs", "https://ssl.gstatic.com/docs/documents/images/kix-favicon-2023q4.ico"],
-  classroom: ["Classes", "https://ssl.gstatic.com/classroom/favicon.png"],
+  classroom: ["Home - Classroom", "https://ssl.gstatic.com/classroom/favicon.png"],
   drive: ["My Drive - Google Drive", "https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png"],
   canvas: ["Dashboard", "https://canvas.instructure.com/favicon.ico"],
   khan: ["Khan Academy | Free Online Courses", "https://www.khanacademy.org/favicon.ico"],
