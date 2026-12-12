@@ -1,6 +1,15 @@
 // changelog shown at paroxysm://changelog, newest first; kinds: added, improved, fixed, removed
 window.PAROXYSM_CHANGELOG = [
     {
+        version: "1.0.4",
+        date: "2026-12-11",
+        summary: "Disguise for the Google Script version.",
+        changes: [
+            ["added", "The Google Script version opens disguised when its link ends in ?tab=docs (or classroom, drive, canvas, khan, wikipedia, notion, github)"],
+            ["improved", "The Google Script version shows the paroxysm logo while it finds a server"]
+        ]
+    },
+    {
         version: "1.0.3",
         date: "2026-12-11",
         summary: "More ways in.",
