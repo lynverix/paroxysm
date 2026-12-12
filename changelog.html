@@ -15,6 +15,7 @@
         body.changelog { background: var(--surface); }
         .cl { max-width: 720px; margin: 0 auto; padding: 40px var(--s5) var(--s7); }
         .cl .page-title { margin-bottom: var(--s6); }
+        .cl-note { margin: calc(var(--s3) * -1) 0 var(--s6); padding: var(--s3) var(--s4); border-radius: 14px; background: var(--surface-2); color: var(--text-2); font-size: 13px; }
         .cl-list { list-style: none; }
         .cl-entry { position: relative; padding: 0 0 var(--s7) var(--s6); }
         .cl-entry:last-child { padding-bottom: 0; }
@@ -53,6 +54,7 @@
 
     <main class="cl">
         <h1 class="page-title" data-rise>Changelog</h1>
+        <p class="cl-note" id="note" data-rise hidden></p>
         <ol class="cl-list" id="list"></ol>
     </main>
 
@@ -73,6 +75,9 @@
                 const d = new Date(iso + "T00:00:00");
                 return isNaN(d) ? ["", ""] : [d.toLocaleDateString("en", { month: "long", year: "numeric" }), d.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" })];
             };
+
+            const note = document.getElementById("note");
+            if (window.PAROXYSM_CHANGELOG_NOTE) { note.textContent = window.PAROXYSM_CHANGELOG_NOTE; note.hidden = false; }
 
             const list = document.getElementById("list");
             const entries = Array.isArray(window.PAROXYSM_CHANGELOG) ? window.PAROXYSM_CHANGELOG : [];

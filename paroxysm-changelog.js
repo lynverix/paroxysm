@@ -33,3 +33,6 @@ window.PAROXYSM_CHANGELOG = [
         ]
     }
 ];
+
+// short note above the timeline; empty string hides it
+window.PAROXYSM_CHANGELOG_NOTE = "Music coming soon 👀👀";
