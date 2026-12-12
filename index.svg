@@ -59,7 +59,10 @@
     const HOMES = [
         "https://cdn.jsdelivr.net/gh/lynverix/paroxysm@main/",
         "https://fastly.jsdelivr.net/gh/lynverix/paroxysm@main/",
-        "https://gcore.jsdelivr.net/gh/lynverix/paroxysm@main/"
+        "https://gcore.jsdelivr.net/gh/lynverix/paroxysm@main/",
+        "https://testingcf.jsdelivr.net/gh/lynverix/paroxysm@main/",
+        "https://quantil.jsdelivr.net/gh/lynverix/paroxysm@main/",
+        "https://originfastly.jsdelivr.net/gh/lynverix/paroxysm@main/"
     ];
     const ALLOW = "fullscreen; autoplay; clipboard-read; clipboard-write; microphone; camera; display-capture; encrypted-media; picture-in-picture; gamepad; screen-wake-lock";
     const XHTML = "http://www.w3.org/1999/xhtml";
@@ -121,11 +124,12 @@
     }
 
     async function outer() {
-        const homes = hash.get("home") ? [hash.get("home")] : HOMES;
         show("Finding a server…");
         const unreachable = "Couldn't reach a paroxysm server. Check your connection and try again.";
         let home, saved = null, offline = false;
         try { saved = localStorage.getItem("paroxysm:home"); } catch {}
+        // each server keeps its own settings so last one used goes first
+        const homes = hash.get("home") ? [hash.get("home")] : HOMES.includes(saved) ? [saved, ...HOMES.filter(h => h !== saved)] : HOMES;
         try {
             home = await race(homes);
             try { localStorage.setItem("paroxysm:home", home); } catch {}

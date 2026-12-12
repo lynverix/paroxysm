@@ -47,7 +47,10 @@
     const HOMES = [
         "https://cdn.jsdelivr.net/gh/lynverix/paroxysm@main/",
         "https://fastly.jsdelivr.net/gh/lynverix/paroxysm@main/",
-        "https://gcore.jsdelivr.net/gh/lynverix/paroxysm@main/"
+        "https://gcore.jsdelivr.net/gh/lynverix/paroxysm@main/",
+        "https://testingcf.jsdelivr.net/gh/lynverix/paroxysm@main/",
+        "https://quantil.jsdelivr.net/gh/lynverix/paroxysm@main/",
+        "https://originfastly.jsdelivr.net/gh/lynverix/paroxysm@main/"
     ];
     const ALLOW = "fullscreen; autoplay; clipboard-read; clipboard-write; microphone; camera; display-capture; encrypted-media; picture-in-picture; gamepad; screen-wake-lock";
     const SAVED = "paroxysm:home";
@@ -94,7 +97,8 @@
         let home, saved = null, offline = false;
         try { saved = localStorage.getItem(SAVED); } catch {}
         try {
-            home = await race(HOMES);
+            // each server keeps its own settings so last one used goes first
+            home = await race(HOMES.includes(saved) ? [saved, ...HOMES.filter(h => h !== saved)] : HOMES);
             try { localStorage.setItem(SAVED, home); } catch {}
         } catch {
             // installed copy can still open from its worker's cache when the server is blocked

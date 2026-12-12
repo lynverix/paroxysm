@@ -5,8 +5,11 @@ const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 const DEV = LOCAL && new URLSearchParams(location.search).has("dev");
 // on jsDelivr scope is /gh/<owner>/<repo>@<branch>/: manifest also from GitHub, files from @<commit>
 const GH = BASE.match(/^\/gh\/([^/]+)\/([^/@]+)@([^/]+)\/$/);
+// jsdelivr's own hostnames plus github; third-party mirrors left out on purpose
+const MIRRORS = ["cdn", "fastly", "gcore", "testingcf", "quantil", "originfastly"].map(h => `https://${h}.jsdelivr.net`).filter(o => o !== ORIGIN);
+const githubAt = ref => `https://raw.githubusercontent.com/${GH[1]}/${GH[2]}/${ref}/`;
 const HEADS = LOCAL ? ["m.local.json", "m.json"].map(p => urlOf(p))
-    : [urlOf("m.json"), ...(GH ? [`https://raw.githubusercontent.com/${GH[1]}/${GH[2]}/${GH[3]}/m.json`] : [])];
+    : [urlOf("m.json"), ...(GH ? [...MIRRORS.map(o => `${o}/gh/${GH[1]}/${GH[2]}@${GH[3]}/m.json`), githubAt(GH[3]) + "m.json"] : [])];
 const COMMIT = /^[0-9a-f]{40}$/;
 // release signing keys (ECDSA P-256 from tools/keygen.mjs); a second entry allows replacing a key
 const KEYS = [
@@ -107,7 +110,8 @@ async function viaTunnel(url) {
     } catch (err) { tunnel = null; throw err; }
 }
 
-const direct = url => fetch(url, { cache: "no-store" });
+// a host that hangs (some filters do) must not stall install forever
+const direct = url => fetch(url, { cache: "no-store", signal: AbortSignal.timeout(45000) });
 // signature and sha-256 checks make tunnelled copies as safe as direct ones
 const routes = () => LOCAL || DEV ? [direct] : [direct, viaTunnel];
 
@@ -142,18 +146,24 @@ async function fetchManifest() {
     return found.reduce((a, b) => b.seq > a.seq ? b : a);
 }
 
-// release files come from their commit which never changes; own folder is fallback
-const basesOf = m => [...(GH && COMMIT.test(m.ref) ? [`${ORIGIN}/gh/${GH[1]}/${GH[2]}@${m.ref}/`] : []), ORIGIN + BASE];
+// release files come from their commit which never changes: own host, other jsdelivr hosts, github, own folder
+const basesOf = m => GH && COMMIT.test(m.ref)
+    ? [...[ORIGIN, ...MIRRORS].map(o => `${o}/gh/${GH[1]}/${GH[2]}@${m.ref}/`), githubAt(m.ref), ORIGIN + BASE]
+    : [ORIGIN + BASE];
+let lastGood = null; // base that answered last; tried first
 
 async function download(m, path, cache) {
     let error;
-    for (const get of routes()) for (const base of basesOf(m)) {
+    const bases = basesOf(m);
+    if (bases.includes(lastGood)) bases.unshift(...bases.splice(bases.indexOf(lastGood), 1));
+    for (const get of routes()) for (const base of bases) {
         try {
             const r = await get(urlOf(path, base));
             if (!r.ok) throw new Error(path + ": HTTP " + r.status);
             const data = await r.arrayBuffer();
             if (b64(await crypto.subtle.digest("SHA-256", data)) !== m.files[path][0]) throw new Error(path + " failed its sha-256 check");
             await cache.put(urlOf(path), new Response(data, { headers: { "content-type": typeOf(path) } }));
+            if (get === direct) lastGood = base;
             return;
         } catch (err) { error = err; }
     }
