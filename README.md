@@ -107,6 +107,8 @@ The service worker (`loader-sw.js`) only serves files whose SHA-256 matches the 
 3. Add an HTML file named `index` (File > New > HTML) and paste in `apps-script/index.html`.
 4. Click Deploy > New deployment, pick "Web app", set "Execute as" to Me and "Who has access" to Anyone, then click Deploy. Your link is the one ending in `/exec`.
 
+**Tab disguise:** Google decides the tab's title and icon when the page loads, so paroxysm's own Tab disguise setting can't change them here. Instead, add `?tab=` and a name to your link, for example `…/exec?tab=docs`. The names are `docs`, `classroom`, `drive`, `canvas`, `khan`, `wikipedia`, `notion` and `github`, the same presets as in Settings. Without it, the tab says "paroxysm".
+
 paroxysm still updates itself from jsDelivr, so you only need to redeploy when the launcher changes. Use Deploy > Manage deployments for that, so the link stays the same. A few things to keep in mind:
 - Web apps from personal Google accounts show a closable "created by a Google Apps Script user" banner.
 - This copy keeps its own bookmarks and settings, separate from `index.svg`.
