@@ -136,7 +136,10 @@
         });
         document.body.append(frame);
     }
-
+    // also load the paroxysm logo
+    const img = $("logo");
+    img.onload = () => img.classList.add("on");
+    img.src = "https://cdn.jsdelivr.net/gh/lynverix/paroxysm@main/assets/paroxysm/paroxysm_darkmode_logo.png";
     start();
 })();
     </script>
