@@ -1,6 +1,15 @@
 // changelog shown at paroxysm://changelog, newest first; kinds: added, improved, fixed, removed
 window.PAROXYSM_CHANGELOG = [
     {
+        version: "1.0.3",
+        date: "2026-12-11",
+        summary: "More ways in.",
+        changes: [
+            ["improved", "paroxysm can load from six jsDelivr servers instead of three, and goes back to the one you used last"],
+            ["improved", "Updates come from the other servers, or GitHub, when one is blocked or doesn't answer"]
+        ]
+    },
+    {
         version: "1.0.2",
         date: "2026-12-11",
         summary: "Sites load again.",

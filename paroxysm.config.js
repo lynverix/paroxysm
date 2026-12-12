@@ -104,7 +104,7 @@ window.PAROXYSM_CONFIG = {
     aiKey: "",
 
     // shown in Settings > About; empty entries are hidden
-    version: "1.0.2",
+    version: "1.0.3",
     developers: "lynverix",
     gameSource: "gn-math | LuminSDK",
     aiProvider: "Pollinations | Puter, Google Gemini, DeepSeek",
