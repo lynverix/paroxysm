@@ -90,6 +90,7 @@ async function openTunnel() {
             await probe(url);
             const t = new self.EpoxyTransport.default({ wisp: url });
             await t.init();
+            await t.request(new URL("http://example.com/"), "HEAD", null, [], undefined); // some servers answer but refuse every site
             log("https blocked, downloading through wisp server", url);
             return t;
         } catch (err) { console.warn("[paroxysm] loader: wisp server failed:", url, err.message); }

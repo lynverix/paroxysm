@@ -322,6 +322,7 @@
 
         let testResults = {};
         let wispMessage = "";
+        let showAllServers = false;
         function renderServers() {
             const a = app();
             const list = $("serverList");
@@ -331,13 +332,16 @@
             $("proxyStatus").replaceChildren(
                 document.createTextNode(a.isReady() ? "Using " : "Connecting. Trying "),
                 h("strong", { text: servers[active]?.name ?? "a server" }),
-                document.createTextNode(prefIdx >= 0 ? ", picked by you." : ", chosen automatically."));
-            list.replaceChildren(...servers.map((s, i) => {
-                const r = testResults[s.id];
+                document.createTextNode(prefIdx < 0 ? ", chosen automatically." : prefIdx === active ? ", picked by you." : ", because the server you picked isn't working."));
+            // first 10, plus custom and in-use or picked ones, until "Show more"
+            const shown = servers.map((_, i) => i).filter(i => showAllServers || i < 10 || servers[i].custom || i === active || i === prefIdx);
+            const more = showAllServers ? servers.length > 10 : shown.length < servers.length;
+            list.replaceChildren(...shown.map(i => {
+                const s = servers[i], r = testResults[s.id];
                 const tick = icon("check"); tick.classList.add("check");
                 const kids = [tick, h("span", { class: "name", text: s.name })];
                 if (i === active && a.isReady()) kids.push(h("span", { class: "chip ok", text: "In use" }));
-                if (r) kids.push(h("span", { class: "chip " + (r.ok ? "ok" : "bad"), text: r.ok ? r.ms + " ms" : "Unreachable" }));
+                if (r) kids.push(h("span", { class: "chip " + (r.ok ? "ok" : "bad"), text: r.ok ? r.ms + " ms" : "Not working", title: r.ok ? "" : r.error }));
                 if (s.custom) kids.push(h("button", {
                     class: "icon-btn", title: "Remove", "aria-label": "Remove " + s.name,
                     onclick: e => { e.stopPropagation(); const res = a.removeCustomServer(i); wispMessage = res.ok ? "" : res.error; renderServers(); }
@@ -347,7 +351,8 @@
                     onclick: async () => { await a.selectServer(i); renderServers(); },
                     onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }
                 }, kids);
-            }));
+            }), ...(more ? [h("button", { class: "server-more", onclick: () => { showAllServers = !showAllServers; renderServers(); } },
+                icon(showAllServers ? "chevron-up" : "chevron-down"), showAllServers ? "Show fewer" : `Show ${servers.length - shown.length} more`)] : []));
             $("wispHint").hidden = !wispMessage;
             $("wispHint").textContent = wispMessage;
         }

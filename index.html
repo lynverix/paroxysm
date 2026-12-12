@@ -163,12 +163,46 @@
             else hidePill(); // connecting or ready
         }
 
-        // first reachable server wins; init() is wrapped below to pick it first
+        // first working server wins; init() is wrapped below to pick it first
         const PROBE_CAP_MS = 5000;
+        const WISP_REFUSALS = { 0x41: "invalid request", 0x42: "unreachable host", 0x43: "timed out", 0x44: "connection refused", 0x47: "timed out", 0x48: "it blocks all sites", 0x49: "too many requests" };
+
+        // answering is not enough: server must open a real connection (some refuse every site)
+        function wispOpens(url) {
+            return new Promise((resolve, reject) => {
+                let ws, sent = false;
+                const done = err => { clearTimeout(timer); try { ws.close(); } catch {} err ? reject(err) : resolve(); };
+                const timer = setTimeout(() => done(new Error(sent ? "No reply from the server" : "Connection timed out")), PROBE_CAP_MS);
+                try { ws = new WebSocket(url); } catch (e) { return done(e); }
+                ws.binaryType = "arraybuffer";
+                ws.onerror = () => done(new Error("Connection failed"));
+                ws.onclose = () => done(new Error("Connection closed"));
+                ws.onmessage = e => {
+                    const b = new Uint8Array(e.data), type = b[0], stream = new DataView(e.data).getUint32(1, true);
+                    if (type === 5) ws.send(new Uint8Array([5, 0, 0, 0, 0, 2, 0])); // wisp v2 info: answer without extensions
+                    if (!sent && (type === 3 || type === 5)) {
+                        sent = true;
+                        const host = new TextEncoder().encode("example.com");
+                        const open = new Uint8Array(8 + host.length);
+                        open.set([1, 1, 0, 0, 0, 1, 80, 0]);
+                        open.set(host, 8);
+                        const req = new TextEncoder().encode("HEAD / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n");
+                        const data = new Uint8Array(5 + req.length);
+                        data.set([2, 1, 0, 0, 0]);
+                        data.set(req, 5);
+                        ws.send(open);
+                        ws.send(data);
+                    }
+                    if (stream !== 1) return;
+                    if (type === 2) done();
+                    else if (type === 4) done(new Error("The server refused to connect: " + (WISP_REFUSALS[b[5]] ?? "code " + b[5])));
+                };
+            });
+        }
 
         function probeWithin(url, ms) {
             return Promise.race([
-                probeWisp(url),
+                wispOpens(url),
                 new Promise((_, reject) => setTimeout(() => reject(new Error("Timed out")), ms))
             ]);
         }
@@ -188,16 +222,18 @@
             }
             while (true) {
                 const order = serverOrder(auto);
-                for (const i of order) {
-                    try {
-                        await probeWithin(WISP_SERVERS[i].url, PROBE_CAP_MS);
-                        if (!auto && i !== order[0] && paroxysmSettings.get().wispPreferred) {
-                            showPill("warn", `${WISP_SERVERS[order[0]].name} is unavailable. Using ${WISP_SERVERS[i].name}.`, 5000);
-                        }
-                        return i;
-                    } catch (e) {
-                        console.error(`[paroxysm] wisp server ${i + 1}/${WISP_SERVERS.length} unavailable:`, e);
+                // a few at a time so a long list of dead servers stays quick; earliest working one in each batch wins
+                for (let at = 0; at < order.length; at += 6) {
+                    const batch = order.slice(at, at + 6);
+                    const results = await Promise.allSettled(batch.map(i => probeWithin(WISP_SERVERS[i].url, PROBE_CAP_MS)));
+                    const k = results.findIndex(r => r.status === "fulfilled");
+                    results.forEach((r, j) => { if (r.status === "rejected" && (k < 0 || j < k)) console.error(`[paroxysm] wisp server ${batch[j] + 1}/${WISP_SERVERS.length} unavailable:`, r.reason); });
+                    if (k < 0) continue;
+                    const i = batch[k];
+                    if (!auto && i !== order[0] && paroxysmSettings.get().wispPreferred) {
+                        showPill("warn", `${WISP_SERVERS[order[0]].name} is unavailable. Using ${WISP_SERVERS[i].name}.`, 5000);
                     }
+                    return i;
                 }
                 if (once) return -1;
                 setStatus("warn", "Not ready, wait...");
@@ -220,25 +256,30 @@
             if (!srv) { showPill("warn", "No wisp server is configured.", 4000); return false; }
             const t0 = performance.now();
             try {
-                await probeWisp(srv.url);
-                showPill("ok", `${srv.name} is reachable (${Math.round(performance.now() - t0)} ms)`);
+                await wispOpens(srv.url);
+                showPill("ok", `${srv.name} is working (${Math.round(performance.now() - t0)} ms)`);
                 return true;
             } catch (e) {
-                showPill("warn", `Can't reach ${srv.name}: ${e.message}`, 6000);
+                showPill("warn", `${srv.name} isn't working: ${e.message}`, 6000);
                 return false;
             }
         }
 
-        function testAll() {
-            return Promise.all(WISP_SERVERS.map(async s => {
-                const t0 = performance.now();
-                try {
-                    await probeWisp(s.url);
-                    return { id: s.id, name: s.name, ok: true, ms: Math.round(performance.now() - t0) };
-                } catch (e) {
-                    return { id: s.id, name: s.name, ok: false, error: e.message };
-                }
-            }));
+        // 12 at a time so a long list doesn't open dozens of sockets at once
+        async function testAll() {
+            const results = [];
+            for (let at = 0; at < WISP_SERVERS.length; at += 12) {
+                results.push(...await Promise.all(WISP_SERVERS.slice(at, at + 12).map(async s => {
+                    const t0 = performance.now();
+                    try {
+                        await wispOpens(s.url);
+                        return { id: s.id, name: s.name, ok: true, ms: Math.round(performance.now() - t0) };
+                    } catch (e) {
+                        return { id: s.id, name: s.name, ok: false, error: e.message };
+                    }
+                })));
+            }
+            return results;
         }
 
         async function findBestServer() {
@@ -267,7 +308,7 @@
             try {
                 await probeWithin(srv.url, PROBE_CAP_MS);
             } catch (e) {
-                showPill("warn", `Can't reach ${srv.name}. Staying on the current server.`, 5000);
+                showPill("warn", `${srv.name} isn't working (${e.message}). Staying on the current server.`, 6000);
                 return false;
             }
             paroxysmSettings.set({ wispPreferred: srv.id });
@@ -998,7 +1039,7 @@
             ];
         }
 
-        // probes server reachability only (not transport)
+        // checks server opens a real connection (not transport)
         async function fillConnection(row, token) {
             const dot = row.querySelector(".dot"), text = row.querySelector("span");
             const set = (kind, msg) => { if (token === menuToken) { dot.className = "dot " + kind; text.textContent = msg; } };
@@ -1010,9 +1051,9 @@
             const t0 = performance.now();
             try {
                 await probeWithin(srv.url, 4000);
-                set("ok", `${srv.name}: reachable (${Math.round(performance.now() - t0)} ms)`);
+                set("ok", `${srv.name}: working (${Math.round(performance.now() - t0)} ms)`);
             } catch {
-                set("err", srv.name + ": not reachable");
+                set("err", srv.name + ": not working");
             }
         }
 
