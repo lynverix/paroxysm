@@ -7,6 +7,8 @@
 
 <p align="center">A whole browser in one file. Download it, open it, and go.</p>
 
+<p align="center"><a href="https://github.com/lynverix/paroxysm-deploy">Put paroxysm on your own link</a> · <a href="https://github.com/lynverix/paroxysm-static-svg">Just the launcher files</a></p>
+
 paroxysm is a web proxy that feels like a normal browser: tabs, bookmarks, an address bar, a pile of games and an AI to chat with. Every site you visit goes through an encrypted proxy, so the network you're on only sees you talking to one server. You don't install anything and you don't need an account.
 
 It grew out of an older project called mirage and runs on [Scramjet](https://github.com/MercuryWorkshop/scramjet).
@@ -23,7 +25,7 @@ You'll never need to download it again. When there's a new version, paroxysm qui
 
 paroxysm is made for Chrome, but Edge and Vivaldi work too.
 
-**Prefer a link?** You can also run paroxysm from your own Google Apps Script web app. See [Running it from Google Apps Script](#running-it-from-google-apps-script) below.
+Rather have a link than a file? [paroxysm-deploy](https://github.com/lynverix/paroxysm-deploy) walks you through putting paroxysm on your own site, on Render, Netlify, Vercel, GitHub Pages, Cloudflare Pages or Google Apps Script. If you only want the files to open on your computer, [paroxysm-static-svg](https://github.com/lynverix/paroxysm-static-svg) has just those.
 
 ## What's inside
 
@@ -93,26 +95,10 @@ The service worker (`loader-sw.js`) only serves files whose SHA-256 matches the 
 | `loader-sw.js`, `m.json` | The service worker and the signed release manifest. The worker downloads each release's files from their exact commit, checks them, serves them from its cache and runs the Scramjet controller's worker code inside itself |
 | `paroxysm-adapter.js`, `sw-glue.js`, `paroxysm-transport.js`, `paroxysm-outer.js` | Small layers around the engine: run from any folder, scramble proxied addresses (the controller's `prefix` and `codec`), register `loader-sw.js`, skip view transitions on YouTube, reconnect after a wisp drop, and pass the tab title and icon to the launcher |
 | `scramjet/`, `controller/`, `epoxy/`, `sw.js` | The proxy engine: Scramjet 2.1.0, controller 0.1.0 and Epoxy transport 3.0.2. Leave these alone; `python verify_protected.py` checks them against `protected.sha256` |
-| `apps-script/` | The Google Apps Script launcher (`Code.gs`, `index.html`); not part of releases |
+| `apps-script/` | The Google Apps Script launcher (`Code.gs`, `index.html`); not part of releases. Setup steps are in [paroxysm-deploy](https://github.com/lynverix/paroxysm-deploy) |
 | `tools/` | `make-manifest.mjs` (local test manifest), `release.mjs` (publishing), `keygen.mjs` (signing key) and `epoxy/` (rebuilds `epoxy/index.js`) |
 | `encode_wisp.py` | Turns a text file of `wss://` URLs into entries for `paroxysm.config.js` |
 | `fonts/`, `assets/`, `licenses/` | Inter, the paroxysm logo and icons, and third-party licences |
-
-### Running it from Google Apps Script
-
-`apps-script/` holds a launcher for a Google Apps Script web app. Apps Script can't run paroxysm's service worker, so the page works like `index.svg` opened from disk: it finds a jsDelivr server and opens paroxysm from there, full-window.
-
-1. Go to [script.google.com](https://script.google.com) and make a new project.
-2. Replace the contents of `Code.gs` with `apps-script/Code.gs`.
-3. Add an HTML file named `index` (File > New > HTML) and paste in `apps-script/index.html`.
-4. Click Deploy > New deployment, pick "Web app", set "Execute as" to Me and "Who has access" to Anyone, then click Deploy. Your link is the one ending in `/exec`.
-
-**Tab disguise:** Google decides the tab's title and icon when the page loads, so paroxysm's own Tab disguise setting can't change them here. Instead, add `?tab=` and a name to your link, for example `…/exec?tab=docs`. The names are `docs`, `classroom`, `drive`, `canvas`, `khan`, `wikipedia`, `notion` and `github`, the same presets as in Settings. Without it, the tab says "paroxysm".
-
-paroxysm still updates itself from jsDelivr, so you only need to redeploy when the launcher changes. Use Deploy > Manage deployments for that, so the link stays the same. A few things to keep in mind:
-- Web apps from personal Google accounts show a closable "created by a Google Apps Script user" banner.
-- This copy keeps its own bookmarks and settings, separate from `index.svg`.
-- jsDelivr still has to be reachable, except for people who already opened paroxysm through the same link.
 
 ### Wisp servers
 
