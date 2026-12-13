@@ -65,14 +65,18 @@
                     <div class="row">
                         <div>
                             <h3 class="card-title">Blur wallpaper</h3>
-                            <p class="card-desc" style="margin-bottom:0">Blurs the wallpaper behind your tabs and address bar. Turn it off to see it sharp, just darker.</p>
+                            <p class="card-desc" style="margin-bottom:0">Blurs the wallpaper behind your tabs and address bar. Turn it off to see it sharp, just darker. The slider sets how strong the blur is.</p>
                         </div>
                         <button class="switch" id="blurSwitch" role="switch" aria-checked="true" aria-label="Blur wallpaper"></button>
+                    </div>
+                    <div class="range-row">
+                        <input type="range" id="blurRange" min="4" max="60" step="4" aria-label="Blur strength">
+                        <span class="range-val" id="blurVal"></span>
                     </div>
                 </div>
                 <div class="card" data-rise>
                     <h3 class="card-title">Accent color</h3>
-                    <p class="card-desc">Sets the color of the selected tab and the Home background, and gives the rest of the interface a slight tint.</p>
+                    <p class="card-desc">Sets the color of the selected tab and the Home background, and gives the rest of the interface a slight tint. The colors under the line come from the wallpapers.</p>
                     <div class="accent-grid" id="accentGrid"></div>
                 </div>
                 <div class="card" data-rise>
@@ -287,6 +291,14 @@
         const customInput = h("input", { type: "color", "aria-label": "Custom accent color" });
         customInput.addEventListener("input", () => S.set({ accent: customInput.value }));
         accentGrid.append(h("label", { class: "accent-pill custom" }, icon("check"), h("span", { text: "Custom" }), customInput));
+        // each wallpaper's own color, worked out the same way as when it is picked
+        Promise.all(S.wallpapers.map(w => S.analyzeWallpaper(w))).then(looks => {
+            const pills = looks.map((look, i) => look?.accent && h("button", {
+                class: "accent-pill", style: `--c:${look.accent}`, "data-hex": look.accent.toLowerCase(), onclick: () => S.set({ accent: look.accent })
+            }, icon("check"), h("span", { text: S.wallpapers[i].name }))).filter(Boolean);
+            if (pills.length) accentGrid.append(h("div", { class: "accent-sep" }), ...pills);
+            syncAccent();
+        });
 
         function syncAccent() {
             const cur = S.get().accent.toLowerCase();
@@ -314,12 +326,18 @@
         $("wallCard").hidden = !S.wallpapers.length;
         const blurSwitch = $("blurSwitch");
         blurSwitch.addEventListener("click", () => S.set({ wallpaperBlur: S.get().wallpaperBlur === false }));
+        const blurRange = $("blurRange");
+        blurRange.addEventListener("input", () => S.set({ wallpaperBlurAmount: Number(blurRange.value) }));
 
         function syncWallpaper() {
             const cur = S.wallpaper()?.file ?? "";
             wallGrid.querySelectorAll(".wall-tile").forEach(t => t.classList.toggle("selected", t.dataset.file === cur));
             $("blurCard").hidden = !cur;
-            blurSwitch.setAttribute("aria-checked", String(S.get().wallpaperBlur !== false));
+            const blurOn = S.get().wallpaperBlur !== false, amount = S.get().wallpaperBlurAmount ?? 28;
+            blurSwitch.setAttribute("aria-checked", String(blurOn));
+            blurRange.disabled = !blurOn;
+            if (Number(blurRange.value) !== amount) blurRange.value = amount;
+            $("blurVal").textContent = amount + "px";
         }
 
         function renderTheme() {

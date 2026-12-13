@@ -538,12 +538,12 @@
             });
         }
 
-        // Home page is see-through so wallpaper shows clear behind it
+        // Home page is see-through so wallpaper shows clear behind it, also while it loads
         function syncHome() {
             tabs.forEach(t => {
-                let home = false;
-                try { home = !t.frame && t.iframe.contentWindow.location.pathname.endsWith("/newtab.html"); } catch {}
-                t.iframe.classList.toggle("home", home);
+                let shown = false;
+                try { shown = t.iframe.contentWindow.location.pathname.endsWith("/newtab.html"); } catch {}
+                t.iframe.classList.toggle("home", !t.frame && (routeKeyFor(t.url) === "home" || shown));
             });
             framesEl.classList.toggle("home", !!getActiveTab()?.iframe.classList.contains("home"));
         }
@@ -573,6 +573,7 @@
         function attachFrame(tab, url) {
             tab.frame = scramjet.createFrame(tab.iframe);
             tab.url = norm(url);
+            syncHome();
             tab.frame.go(tab.url);
             updateTabTitle(tab, tab.url);
             updateTabFavicon(tab, tab.url);
@@ -642,6 +643,7 @@
                 tab._pollInterval = null;
                 tab.frame = null;
                 tab.url = LOCAL_SCHEME + page + query;
+                syncHome();
                 urlInput.value = tab.url;
                 updateTabTitle(tab, route.title);
                 setTabIcon(tab, route.icon);

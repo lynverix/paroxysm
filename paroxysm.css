@@ -724,6 +724,9 @@ body.settings { background: var(--surface); height: 100%; overflow: hidden; --se
 /* slider and key */
 .range-row { display: flex; align-items: center; gap: var(--s4); }
 .range-row input[type="range"] { flex: 1; accent-color: var(--text-2); }
+.range-row input:disabled { opacity: .45; }
+.row + .range-row { margin-top: var(--s4); }
+.accent-sep { grid-column: 1 / -1; height: 1px; margin: var(--s1) 0; background: color-mix(in srgb, var(--text) 12%, transparent); }
 .range-val { width: 44px; text-align: right; font: 500 13px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--text-2); }
 .kbd {
     display: inline-grid;
@@ -965,9 +968,16 @@ html.wall body.browser { background: transparent; }
 html.wall body.browser::before,
 html.wall body.browser::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 html.wall body.browser::before { background: var(--wall) center / cover no-repeat; }
-html.wall body.browser::after { background: rgb(0 0 0 / .42); }
-html.wall-blur body.browser::after { background: rgb(0 0 0 / .3); -webkit-backdrop-filter: blur(28px) saturate(1.4); backdrop-filter: blur(28px) saturate(1.4); }
-html.wall .frames.home { background: var(--wall) center / cover no-repeat fixed; }
+html.wall { --wall-dim: .42; --wall-sat: 1; }
+html.wall-blur { --wall-dim: .3; --wall-sat: 1.4; }
+/* blur and tint fade when Blur wallpaper or its strength changes */
+html.wall body.browser::after {
+    background: rgb(0 0 0 / var(--wall-dim));
+    -webkit-backdrop-filter: blur(var(--wall-blur, 0px)) saturate(var(--wall-sat));
+    backdrop-filter: blur(var(--wall-blur, 0px)) saturate(var(--wall-sat));
+    transition: backdrop-filter .4s linear, -webkit-backdrop-filter .4s linear, background-color .4s linear;
+}
+html.wall .frames:is(.home, :empty) { background: var(--wall) center / cover no-repeat fixed; }
 html.wall .frames iframe.home { background: transparent; }
 html.wall :is(.toolbar, .tab-strip, .marks, .rail) {
     --text: #fff;
@@ -1071,6 +1081,7 @@ html[data-theme="light"] .wl-rec { color: color-mix(in srgb, var(--accent) 70%, 
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
     .wl-page, .wl-page > * { animation: none !important; }
+    html.wall body.browser::after { transition: none; }
     .rise { animation: none; }
     .modal-back, .modal, .modal .m-body > * { animation: none !important; }
     .menu, .menu > * { animation: none !important; }

@@ -20,6 +20,7 @@
         customWisp: [], // wisp URLs added by user
         wallpaper: "", // file from WALLPAPERS; empty = Color Bends on Home
         wallpaperBlur: true,
+        wallpaperBlurAmount: 28, // px, 4 to 60
         wallpaperTheme: "dark", // picked from wallpaper brightness; replaces theme while a wallpaper is set
         welcomed: false // first-visit popup shown
     };
@@ -146,7 +147,9 @@
     function applyWallpaper() {
         const w = wallpaper(), root = document.documentElement;
         root.classList.toggle("wall", !!w);
-        root.classList.toggle("wall-blur", !!w && get().wallpaperBlur !== false);
+        const blur = !!w && get().wallpaperBlur !== false;
+        root.classList.toggle("wall-blur", blur);
+        root.style.setProperty("--wall-blur", blur ? Math.min(60, Math.max(4, Number(get().wallpaperBlurAmount) || 28)) + "px" : "0px");
         if (w) root.style.setProperty("--wall", `url("${wallUrl(w)}")`);
         else root.style.removeProperty("--wall");
     }
@@ -243,7 +246,7 @@
     addEventListener("storage", e => { if (e.key === KEY) { cache = null; changed(); } });
 
     window.paroxysmSettings = {
-        get, set, searchUrl, panicUrl, sidebarOrder, parseHex, theme, wallpaper, wallUrl, thumbUrl, pickWallpaper,
+        get, set, searchUrl, panicUrl, sidebarOrder, parseHex, theme, wallpaper, wallUrl, thumbUrl, pickWallpaper, analyzeWallpaper,
         defaults: DEFAULTS, engines: ENGINES, accents: ACCENTS, cloaks: CLOAKS, wallpapers: WALLPAPERS,
         panicTemplates: PANIC_TEMPLATES,
         onChange: fn => { listeners.add(fn); return () => listeners.delete(fn); }
