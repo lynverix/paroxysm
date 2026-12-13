@@ -50,7 +50,14 @@
     // images in assets/wallpapers, shown in this order: { name: "Sunset Alps", file: "sunset-alps.jpg" }
     // optional accent: "#hex" overrides color picked from image; credit: "Photo by ... on Unsplash" and creditUrl show on Home
     // run python tools/thumbs.py after adding one
-    const WALLPAPERS = [];
+    const WALLPAPERS = [
+        { name: "Highlands", file: "highlands.jpg", credit: "Photo by Jack Anstey on Unsplash", creditUrl: "https://unsplash.com/@jack_anstey" },
+        { name: "Iceland", file: "iceland.jpg", credit: "Photo by Luca Micheli on Unsplash", creditUrl: "https://unsplash.com/@lucamicheli" },
+        { name: "Forest", file: "forest.jpg", credit: "Photo by JOHN TOWNER on Unsplash", creditUrl: "https://unsplash.com/@heytowner" },
+        { name: "Mountain Valley", file: "mountain-valley.jpg", credit: "Photo by Kalen Emsley on Unsplash", creditUrl: "https://unsplash.com/@kalenemsley" },
+        { name: "Canyon", file: "canyon.jpg", credit: "Photo by Ashim D'Silva on Unsplash", creditUrl: "https://unsplash.com/@randomlies" },
+        { name: "El Capitan", file: "el-capitan.jpg", credit: "Photo by Adam Kool on Unsplash", creditUrl: "https://unsplash.com/@adamkool" },
+    ];
 
     // tab disguise presets: title and icon site
     const CLOAKS = [
