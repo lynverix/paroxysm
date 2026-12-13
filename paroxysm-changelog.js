@@ -1,9 +1,25 @@
 // changelog shown at paroxysm://changelog, newest first; kinds: added, improved, fixed, removed; optional tag shows next to the version
 window.PAROXYSM_CHANGELOG = [
     {
+        version: "1.1.0",
+        date: "2026-12-13",
+        summary: "wallpapers, and a proper welcome",
+        tag: "Prerelease",
+        changes: [
+            ["added", "a welcome popup the first time you open paroxysm, where you pick a wallpaper and a search engine"],
+            ["added", "six wallpapers from unsplash; your tabs and address bar sit over them like tinted glass, and buttons take on their colors"],
+            ["added", "a blur wallpaper switch and a strength slider in settings > appearance"],
+            ["added", "photo credits for each wallpaper in the corner of home"],
+            ["improved", "with a wallpaper set, light or dark follows the picture, and each wallpaper's color shows by name in the accent list"],
+            ["improved", "duckduckgo is the default search engine"],
+            ["improved", "the forest accent color is now called jade"]
+        ]
+    },
+    {
         version: "1.0.1",
         date: "2026-12-06",
         summary: "harder to block, and easier to read",
+        tag: "Prerelease",
         changes: [
             ["added", "A new list of 93 servers, with the first 10 shown in Settings > Proxy and a Show more button for the rest"],
             ["fixed", "Every site failed with \"tls handshake eof\" because the old servers stopped opening sites"],
@@ -17,7 +33,7 @@ window.PAROXYSM_CHANGELOG = [
     {
         version: "1.0.0",
         date: "2026-11-23",
-        summary: "the first stable prerelease",
+        summary: "the first prerelease",
         tag: "Prerelease",
         changes: [
             ["added", "paroxysm created"],
