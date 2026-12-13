@@ -1078,6 +1078,29 @@ html[data-theme="light"] .wl-rec { color: color-mix(in srgb, var(--accent) 70%, 
 .wl-page.out-left { animation: wl-out-left .2s cubic-bezier(.4, 0, 1, 1) forwards; pointer-events: none; }
 .wl-page.out-right { animation: wl-out-right .2s cubic-bezier(.4, 0, 1, 1) forwards; pointer-events: none; }
 .wl-page.first > * { animation: menu-rise .42s cubic-bezier(.2, 0, 0, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms + 90ms); }
+
+.modal.tour-ask { width: min(400px, calc(100vw - 32px)); padding: var(--s5) var(--s5) var(--s4); }
+.tour-ask h3 { margin-bottom: var(--s2); font-size: 20px; letter-spacing: -.02em; }
+.tour-ask .modal-text { font-size: 13.5px; }
+
+/* tutorial: clip-path cuts hole in blur and lets clicks through only where ring is live */
+.tour { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.tour-blur { position: absolute; inset: 0; pointer-events: auto; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); animation: back-blur-in .3s var(--ease) backwards; }
+.tour-ring { position: absolute; pointer-events: auto; box-shadow: 0 0 0 2px var(--text-2), 0 0 24px 4px rgba(var(--accent-rgb), .45); transition: opacity .2s var(--ease); animation: fade-in .3s var(--ease) backwards; }
+.tour-ring.live { pointer-events: none; }
+.tour-ring.off { opacity: 0; }
+.modal.tour-card { position: absolute; width: min(320px, calc(100vw - 24px)); padding: var(--s4) var(--s5); pointer-events: auto; transition: left .38s cubic-bezier(.2, 0, 0, 1), top .38s cubic-bezier(.2, 0, 0, 1); }
+.modal.tour-card.instant { transition: none; }
+.tour-count { color: var(--text-3); font-size: 12px; font-weight: 500; }
+.tour-card h3 { margin: 2px 0 var(--s1); font-size: 17px; letter-spacing: -.01em; }
+.tour-card .tour-body > p:last-child { color: var(--text-2); font-size: 13px; line-height: 1.5; }
+.tour-body.swap > * { animation: menu-rise .34s cubic-bezier(.2, 0, 0, 1) backwards; animation-delay: calc(var(--i, 0) * 35ms); }
+.tour-btns { display: flex; gap: var(--s2); margin-top: var(--s4); }
+.tour-btns .skip { margin-right: auto; }
+.tour-btns .btn[hidden] { display: none; }
+.tour.closing .tour-blur { animation: back-blur-out .22s ease forwards; }
+.tour.closing .tour-ring, .tour.closing .tour-card { animation: fade-out .16s ease forwards; }
+
 @media (max-width: 520px) {
     .welcome .wall-grid { grid-template-columns: 1fr 1fr; }
     .wl-engines { grid-template-columns: 1fr; }
@@ -1089,7 +1112,7 @@ html[data-theme="light"] .wl-rec { color: color-mix(in srgb, var(--accent) 70%, 
     .wl-page, .wl-page > * { animation: none !important; }
     html.wall body.browser::after { transition: none; }
     .rise { animation: none; }
-    .modal-back, .modal-back::before, .modal, .modal .m-body > * { animation: none !important; }
+    .modal-back, .modal-back::before, .modal, .modal .m-body > *, .tour-blur, .tour-ring, .tour-body > * { animation: none !important; }
     .menu, .menu > * { animation: none !important; }
     html.rise-pending [data-rise] { opacity: 1; }
 }

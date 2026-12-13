@@ -10,6 +10,7 @@ window.PAROXYSM_CHANGELOG = [
             ["added", "six wallpapers from unsplash; your tabs and address bar sit over them like tinted glass, and buttons take on their colors"],
             ["added", "a blur wallpaper switch and a strength slider in settings > appearance"],
             ["added", "photo credits for each wallpaper in the corner of home"],
+            ["added", "a short tutorial after the welcome popup that shows you around; replay it from settings > about"],
             ["improved", "with a wallpaper set, light or dark follows the picture, and each wallpaper's color shows by name in the accent list"],
             ["improved", "duckduckgo is the default search engine"],
             ["improved", "the forest accent color is now called jade"]

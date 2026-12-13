@@ -361,6 +361,7 @@
                 const noBody = [101, 204, 205, 304].includes(res.status);
                 return new Response(noBody ? null : res.body, { status: res.status, statusText: res.statusText, headers: new Headers(res.headers) });
             },
+            tutorial: () => tour(),
             about: () => ({
                 version: window.PAROXYSM_CONFIG?.version ?? "dev",
                 scramjet: self.$scramjet?.versionInfo?.version ?? "unknown",
@@ -1063,6 +1064,7 @@
                 removeEventListener("resize", fit);
                 back.classList.add("closing");
                 setTimeout(() => back.remove(), 220);
+                setTimeout(askTutorial, 380);
             }
 
             left.onclick = () => {
@@ -1076,6 +1078,178 @@
             fit();
             requestAnimationFrame(() => requestAnimationFrame(() => view.classList.remove("instant")));
             (view.querySelector(".wall-tile, .wl-engine") ?? right).focus({ preventScroll: true });
+        }
+
+        function askTutorial() {
+            const back = document.createElement("div");
+            back.className = "modal-back blur";
+            const box = document.createElement("div");
+            box.className = "modal tour-ask";
+            box.setAttribute("role", "dialog");
+            box.setAttribute("aria-modal", "true");
+            box.setAttribute("aria-label", "Welcome to paroxysm!");
+            box.innerHTML = `<h3>Welcome to paroxysm!</h3><p class="modal-text">Would you like a 30 second tutorial on how to use paroxysm?</p><div class="actions"><button class="btn" data-x="no">No</button><button class="btn primary" data-x="yes">Yes</button></div>`;
+            let closing = false;
+            const done = yes => {
+                if (closing) return;
+                closing = true;
+                removeEventListener("keydown", onKey, true);
+                back.classList.add("closing");
+                setTimeout(() => back.remove(), 220);
+                if (yes) setTimeout(tour, 120);
+            };
+            const onKey = e => { if (e.key === "Escape") done(false); };
+            addEventListener("keydown", onKey, true);
+            box.querySelector('[data-x="no"]').onclick = () => done(false);
+            box.querySelector('[data-x="yes"]').onclick = () => done(true);
+            back.append(box);
+            document.body.append(back);
+            box.querySelector('[data-x="yes"]').focus({ preventScroll: true });
+        }
+
+        // blurred cover with a hole cut over each part; ring and card follow it
+        async function tour() {
+            if (document.querySelector(".tour")) return;
+            closeMenu();
+            openLocal(HOME_URL);
+            const home = getActiveTab();
+            const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+            const rectOf = el => { const r = el?.getBoundingClientRect(); return r?.width ? r : null; };
+            const inHome = sel => {
+                try {
+                    const r = rectOf(home.iframe.contentDocument.querySelector(sel)), f = home.iframe.getBoundingClientRect();
+                    return r && new DOMRect(f.left + r.left, f.top + r.top, r.width, r.height);
+                } catch { return null; }
+            };
+            const vertical = () => document.body.classList.contains("layout-v");
+            const steps = () => [
+                { title: "Search or go anywhere", text: "Type a search or a web address here. Sites open right inside paroxysm.", rect: () => inHome(".search-box") },
+                { title: "The address bar", text: "It shows where you are, and you can search or type an address here too. The star bookmarks the page.", rect: () => rectOf(document.querySelector(".url-bar")) },
+                { title: "Tabs", text: vertical() ? "Every site gets its own tab. The + button under them opens a new one." : "Every site gets its own tab. The + button at the top right opens a new one.", rect: () => rectOf(tabBar) },
+                { title: "Tabs on top or on the side", text: "This button moves your tabs into a sidebar and back. Try it if you like.", rect: () => rectOf(layoutBtn), live: true },
+                vertical() && { title: "Games, AI and Settings", text: "paroxysm's own pages, one click away in the sidebar.", rect: () => rectOf(railLinks) },
+                { title: "The menu", text: vertical() ? "Your connection, the theme, tab disguise and the panic button are in here." : "Games, AI and Settings are in here, along with your connection, the theme, tab disguise and the panic button.", rect: () => rectOf(menuBtn) },
+                { title: "Shortcuts", text: "Your favorite sites, one click from Home. Edit shortcuts lets you add, rename and remove them.", rect: () => inHome("#shortcuts") },
+                { title: "You're all set", text: "Settings has more, like wallpapers, accent colors and tab disguise. You can replay this tutorial in Settings > About.", rect: () => null, last: true }
+            ].filter(Boolean);
+
+            // new Home tab rises in; wait until search box stops moving
+            for (let t = 0, last = ""; t < 40; t++) {
+                const r = inHome(".search-box"), now = r ? [r.x, r.y, r.width].join() : "";
+                if (now && now === last) break;
+                last = now;
+                await new Promise(res => setTimeout(res, 100));
+            }
+
+            const root = make("div", "tour");
+            const blur = make("div", "tour-blur"), ring = make("div", "tour-ring");
+            const card = make("div", "modal tour-card instant");
+            card.setAttribute("role", "dialog");
+            card.setAttribute("aria-label", "paroxysm tutorial");
+            const body = make("div", "tour-body");
+            const skip = make("button", "btn skip", "Skip"), prev = make("button", "btn", "Back"), next = make("button", "btn primary");
+            const btns = make("div", "tour-btns");
+            btns.append(skip, prev, next);
+            card.append(body, btns);
+            root.append(blur, ring, card);
+            document.body.append(root);
+
+            let at = 0, hole = null, anim = 0, closing = false;
+            const holeFor = r => r ? { x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12, r: 22 }
+                : { x: hole ? hole.x + hole.w / 2 : innerWidth / 2, y: hole ? hole.y + hole.h / 2 : innerHeight / 2, w: 0, h: 0, r: 22 };
+
+            function draw(h) {
+                const n = v => Math.round(v * 10) / 10;
+                const { x, y, w } = h, ht = h.h, r = n(Math.max(0, Math.min(h.r, w / 2, ht / 2)));
+                let d = `M0 0H${innerWidth}V${innerHeight}H0Z`;
+                if (w > 1 && ht > 1) d += `M${n(x + r)} ${n(y)}H${n(x + w - r)}A${r} ${r} 0 0 1 ${n(x + w)} ${n(y + r)}V${n(y + ht - r)}A${r} ${r} 0 0 1 ${n(x + w - r)} ${n(y + ht)}H${n(x + r)}A${r} ${r} 0 0 1 ${n(x)} ${n(y + ht - r)}V${n(y + r)}A${r} ${r} 0 0 1 ${n(x + r)} ${n(y)}Z`;
+                blur.style.clipPath = `path(evenodd, "${d}")`;
+                Object.assign(ring.style, { left: x + "px", top: y + "px", width: w + "px", height: ht + "px", borderRadius: r + "px" });
+            }
+
+            function moveHole(to, instant) {
+                cancelAnimationFrame(anim);
+                const from = hole;
+                if (instant || !from || matchMedia("(prefers-reduced-motion: reduce)").matches) { hole = to; draw(to); return; }
+                const t0 = performance.now();
+                const frame = now => {
+                    const k = 1 - Math.pow(1 - Math.min(1, (now - t0) / 380), 3);
+                    hole = Object.fromEntries(Object.keys(to).map(key => [key, from[key] + (to[key] - from[key]) * k]));
+                    draw(hole);
+                    if (k < 1) anim = requestAnimationFrame(frame);
+                };
+                anim = requestAnimationFrame(frame);
+            }
+
+            // below, above, right, then left of the hole; centred when there is none
+            function placeCard(h) {
+                const W = innerWidth, H = innerHeight, cw = card.offsetWidth, ch = card.offsetHeight, g = 12, m = 12;
+                const clampX = x => Math.min(Math.max(x, m), W - cw - m), clampY = y => Math.min(Math.max(y, m), H - ch - m);
+                let x = (W - cw) / 2, y = (H - ch) / 2;
+                if (h.w) {
+                    const cx = clampX(h.x + h.w / 2 - cw / 2), cy = clampY(h.y + h.h / 2 - ch / 2);
+                    if (h.y + h.h + g + ch <= H - m) [x, y] = [cx, h.y + h.h + g];
+                    else if (h.y - g - ch >= m) [x, y] = [cx, h.y - g - ch];
+                    else if (h.x + h.w + g + cw <= W - m) [x, y] = [h.x + h.w + g, cy];
+                    else [x, y] = [Math.max(m, h.x - g - cw), cy];
+                }
+                card.style.left = x + "px";
+                card.style.top = y + "px";
+            }
+
+            function show(i, { instant = false, swap = true } = {}) {
+                const list = steps();
+                at = Math.max(0, Math.min(i, list.length - 1));
+                const st = list[at];
+                if (swap) {
+                    body.replaceChildren(make("p", "tour-count", `${at + 1} of ${list.length}`), make("h3", "", st.title), make("p", "", st.text));
+                    [...body.children].forEach((c, n) => c.style.setProperty("--i", n));
+                    body.classList.remove("swap");
+                    void body.offsetWidth;
+                    body.classList.add("swap");
+                } else body.firstChild.textContent = `${at + 1} of ${list.length}`;
+                skip.hidden = !!st.last;
+                prev.hidden = at === 0;
+                next.textContent = st.last ? "Finish" : "Next";
+                const r = st.rect();
+                const to = holeFor(r);
+                ring.classList.toggle("off", !r);
+                ring.classList.toggle("live", !!st.live);
+                moveHole(to, instant);
+                placeCard(to);
+                if (swap) next.focus({ preventScroll: true });
+            }
+
+            function end() {
+                if (closing) return;
+                closing = true;
+                cancelAnimationFrame(anim);
+                removeEventListener("keydown", onKey, true);
+                removeEventListener("resize", onResize);
+                layoutBtn.removeEventListener("click", onLayout);
+                root.classList.add("closing");
+                setTimeout(() => root.remove(), 240);
+            }
+
+            const onKey = e => {
+                if (e.key === "Escape") end();
+                else if (e.key === "ArrowRight") show(at + 1);
+                else if (e.key === "ArrowLeft") show(at - 1);
+                else return;
+                e.preventDefault();
+            };
+            const onResize = () => show(at, { instant: true, swap: false });
+            const onLayout = () => requestAnimationFrame(() => show(at, { swap: false })); // sidebar step comes and goes with layout
+            skip.onclick = end;
+            prev.onclick = () => show(at - 1);
+            next.onclick = () => (steps()[at].last ? end() : show(at + 1));
+            addEventListener("keydown", onKey, true);
+            addEventListener("resize", onResize);
+            layoutBtn.addEventListener("click", onLayout);
+            const first = holeFor(steps()[0].rect());
+            hole = { ...first, x: first.x + first.w / 2, y: first.y + first.h / 2, w: 0, h: 0 };
+            show(0);
+            requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove("instant")));
         }
 
         function confirmBox(title, text, okLabel) {

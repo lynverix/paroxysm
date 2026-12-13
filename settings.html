@@ -186,6 +186,15 @@
                     <dl class="kv" style="margin-top:16px" id="aboutList"></dl>
                 </div>
                 <div class="card" data-rise>
+                    <div class="row">
+                        <div>
+                            <h3 class="card-title">Tutorial</h3>
+                            <p class="card-desc" style="margin-bottom:0">A quick tour of search, tabs, layouts and the menu.</p>
+                        </div>
+                        <button class="btn" id="replayTour">Replay tutorial</button>
+                    </div>
+                </div>
+                <div class="card" data-rise>
                     <h3 class="card-title">Credits</h3>
                     <dl class="kv" style="margin-top:16px" id="creditList"></dl>
                 </div>
@@ -485,6 +494,8 @@
             $("panicHint").textContent = url ? "Goes to " + url : (s.panicTemplate === "custom" ? "Enter a web address." : "");
         }
         $("panicCustom").addEventListener("input", e => S.set({ panicCustomUrl: e.target.value }));
+
+        $("replayTour").addEventListener("click", () => app()?.tutorial?.());
 
         function renderAbout() {
             const a = app();

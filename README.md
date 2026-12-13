@@ -18,7 +18,7 @@ It grew out of an older project called mirage and runs on [Scramjet](https://git
 1. Grab [`index.svg`](https://github.com/lynverix/paroxysm/blob/main/index.svg). On that page, hit the download button ("Download raw file").
 2. Open the file in Chrome. Double-clicking it usually does the trick.
 3. Give it a few seconds the first time. paroxysm downloads about 3 MB and checks every file before it starts. After that it opens almost instantly.
-4. Pick a wallpaper (or skip it) and a search engine. You can change both later in Settings.
+4. Pick a wallpaper (or skip it) and a search engine. You can change both later in Settings. paroxysm then offers a 30 second tutorial; you can replay it any time from Settings > About.
 
 Your address bar will keep showing the file you opened; paroxysm lives inside it. Your settings, bookmarks and chats stay in your browser, so they'll be waiting for you next time.
 
