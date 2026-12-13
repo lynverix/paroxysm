@@ -40,7 +40,7 @@ Rather have a link than a file? [paroxysm-deploy](https://github.com/lynverix/pa
   - **Tab disguise** makes your tab look like Google Docs, Classroom or another site.
   - **Panic key** (backtick by default) whisks you off to a page of your choice in an instant.
   - **Character masking** swaps letters in paroxysm's own text for lookalikes.
-- **Make it look right.** Pick a wallpaper and the tabs and address bar sit over it like tinted glass, with buttons coloured to match. Without one, choose an accent colour, dark or light theme, and an animated or still Home background. Search with DuckDuckGo (the default), Brave, Google, Ecosia or your own engine.
+- **Make it look right.** Pick a wallpaper and the tabs and address bar sit over it like tinted glass, with buttons coloured to match. Without one, choose an accent colour, dark or light theme, and an animated or still Home background. Search with DuckDuckGo (the default), Brave, Google, Ecosia or your own engine, with suggestions as you type.
 
 Everything else lives in the menu (top right) and in Settings.
 
@@ -92,7 +92,7 @@ The service worker (`loader-sw.js`) only serves files whose SHA-256 matches the 
 | `paroxysm-changelog.js` | The changelog, newest first. Each version gets one entry: version, date, a short summary, an optional `tag` shown next to the version (such as `Prerelease`) and `[kind, text]` changes (`added`, `improved`, `fixed`, `removed`). Keep `version` in `paroxysm.config.js` equal to the newest entry |
 | `paroxysm-ai.js`, `paroxysm-ai-settings.js`, `puter-frame.html` | The AI engine (providers, usage, chat storage, markdown and maths), its settings cards, and the sandboxed frame that runs Puter.js |
 | `paroxysm.config.js` | The encoded wisp server list, the version and the credit lines in Settings > About |
-| `paroxysm-settings.js`, `paroxysm-cloak.js`, `paroxysm-rise.js`, `newtab-bg.js` | Settings storage, cloaking, the entrance animation and the Home background (Color Bends with Three.js from a CDN; its `PROPS` block holds the colours and speed) |
+| `paroxysm-settings.js`, `paroxysm-cloak.js`, `paroxysm-rise.js`, `paroxysm-suggest.js`, `newtab-bg.js` | Settings storage, cloaking, the entrance animation, the search suggestion dropdown (suggestions are fetched through the proxy by `index.html`) and the Home background (Color Bends with Three.js from a CDN; its `PROPS` block holds the colours and speed) |
 | `loader-sw.js`, `m.json` | The service worker and the signed release manifest. The worker downloads each release's files from their exact commit, checks them, serves them from its cache and runs the Scramjet controller's worker code inside itself |
 | `paroxysm-adapter.js`, `sw-glue.js`, `paroxysm-transport.js`, `paroxysm-outer.js` | Small layers around the engine: run from any folder, scramble proxied addresses (the controller's `prefix` and `codec`), register `loader-sw.js`, skip view transitions on YouTube, reconnect after a wisp drop, and pass the tab title and icon to the launcher |
 | `scramjet/`, `controller/`, `epoxy/`, `sw.js` | The proxy engine: Scramjet 2.1.0, controller 0.1.0 and Epoxy transport 3.0.2. Leave these alone; `python verify_protected.py` checks them against `protected.sha256` |

@@ -466,7 +466,7 @@ body.newtab {
     gap: var(--s5);
     padding: var(--s7) var(--s5) 14vh;
 }
-body.newtab > :not(.bg-canvas):not(svg) { position: relative; z-index: 1; }
+body.newtab > :not(.bg-canvas):not(svg):not(.suggest) { position: relative; z-index: 1; }
 .logo { display: block; width: min(420px, 78vw); height: auto; }
 .wordmark { /* text fallback if logo is missing */
     font-size: 44px;
@@ -1078,6 +1078,15 @@ html[data-theme="light"] .wl-rec { color: color-mix(in srgb, var(--accent) 70%, 
 .wl-page.out-left { animation: wl-out-left .2s cubic-bezier(.4, 0, 1, 1) forwards; pointer-events: none; }
 .wl-page.out-right { animation: wl-out-right .2s cubic-bezier(.4, 0, 1, 1) forwards; pointer-events: none; }
 .wl-page.first > * { animation: menu-rise .42s cubic-bezier(.2, 0, 0, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms + 90ms); }
+
+/* search suggestions under address bar and Home search */
+.suggest { position: fixed; z-index: 46; padding: var(--s1); border-radius: 20px; transform-origin: top center; animation: menu-in .2s cubic-bezier(.2, 0, 0, 1) backwards; }
+.sg-row { display: flex; align-items: center; gap: var(--s3); height: 36px; padding: 0 var(--s3); border-radius: var(--pill); color: var(--text); font-size: 13.5px; cursor: default; }
+.sg-row.on { background: color-mix(in srgb, var(--text) 11%, transparent); }
+.sg-row .icon { flex: none; width: 16px; height: 16px; color: var(--text-3); }
+.sg-label { flex: none; max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.sg-typed { color: var(--text-3); font-weight: 400; }
+.sg-sub { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-3); font-size: 12px; }
 
 .modal.tour-ask { width: min(400px, calc(100vw - 32px)); padding: var(--s5) var(--s5) var(--s4); }
 .tour-ask h3 { margin-bottom: var(--s2); font-size: 20px; letter-spacing: -.02em; }

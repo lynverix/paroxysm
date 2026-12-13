@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="paroxysm.css">
     <link rel="icon" href="assets/paroxysm/paroxysm_darkmode_favicon.ico" sizes="any">
     <script src="paroxysm-settings.js"></script>
+    <script src="paroxysm-suggest.js"></script>
 </head>
 
 <body class="browser layout-h">
@@ -36,6 +37,7 @@
         <symbol id="i-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" /></symbol>
         <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" /><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" /><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" /><path d="m2 2 20 20" /></symbol>
         <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
         <symbol id="i-scroll-text" viewBox="0 0 24 24"><path d="M15 12h-5" /><path d="M15 8h-5" /><path d="M19 17V5a2 2 0 0 0-2-2H4" /><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" /></symbol>
     </svg>
 
@@ -362,6 +364,7 @@
                 return new Response(noBody ? null : res.body, { status: res.status, statusText: res.statusText, headers: new Headers(res.headers) });
             },
             tutorial: () => tour(),
+            suggest: { local: suggestLocal, remote: suggestRemote, pick: pickSuggestion },
             about: () => ({
                 version: window.PAROXYSM_CONFIG?.version ?? "dev",
                 scramjet: self.$scramjet?.versionInfo?.version ?? "unknown",
@@ -792,6 +795,44 @@
         });
         urlInput.addEventListener("focus", () => { renderUrlDisplay(); urlInput.select(); });
         urlInput.addEventListener("blur", renderUrlDisplay);
+
+        // paroxysm pages, other open tabs and bookmarks first, then search engine's own suggestions
+        function suggestLocal(text) {
+            const q = text.trim().toLowerCase();
+            const rows = [], seen = new Set();
+            const add = row => { if (!seen.has(row.url)) { seen.add(row.url); rows.push(row); } };
+            const has = (...fields) => q.length > 1 && fields.some(f => String(f ?? "").toLowerCase().includes(q));
+            if (!q) return rows;
+            Object.entries(LOCAL_ROUTES).forEach(([key, r]) => {
+                const url = LOCAL_SCHEME + key;
+                if (r.title.toLowerCase().startsWith(q) || key.startsWith(q) || (q.length > 3 && url.startsWith(q))) add({ icon: r.icon, label: r.title, sub: url, url });
+            });
+            tabs.forEach(t => {
+                const url = t.url === "newtab" ? HOME_URL : t.url;
+                if (t.id !== activeTabId && has(t.title, url)) add({ icon: iconNameFor(url), label: t.title, sub: "Switch to tab", url, tab: t.id });
+            });
+            readMarks().forEach(m => { if (has(m.title, m.url)) add({ icon: "bookmark", label: m.title || m.url, sub: m.url, url: m.url }); });
+            return rows.slice(0, 4);
+        }
+
+        async function suggestRemote(text) {
+            const q = text.trim();
+            if (q.length < 2 || !ready || paroxysmSettings.get().searchSuggestions === false || isUrl(q) || q.toLowerCase().startsWith(LOCAL_SCHEME)) return [];
+            const ask = async engine => {
+                const res = await window.paroxysm.fetch(paroxysmSettings.suggestUrl(q, engine), { headers: { "User-Agent": navigator.userAgent } }); // brave refuses requests without one
+                if (!res.ok) throw new Error("suggestions answered " + res.status);
+                const data = JSON.parse(await res.text());
+                return Array.isArray(data?.[1]) ? data[1].filter(t => typeof t === "string" && t.trim()).slice(0, 8) : [];
+            };
+            try { return await ask(); } catch { return ask("duckduckgo"); } // shared proxy addresses get rate limited
+        }
+
+        function pickSuggestion(row) {
+            if (row.tab != null && tabs.some(t => t.id === row.tab)) switchTab(row.tab);
+            else go(row.url);
+        }
+
+        paroxysmSuggest.attach(urlInput, document.querySelector(".url-bar"), () => window.paroxysm);
 
         let ctxEl = null;
         function closeCtx() { ctxEl?.remove(); ctxEl = null; }

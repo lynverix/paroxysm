@@ -20,6 +20,7 @@ const BOOT = [
     "index.html",
     "paroxysm.css",
     "paroxysm-settings.js",
+    "paroxysm-suggest.js",
     "paroxysm.config.js",
     "paroxysm-cloak.js",
     "paroxysm-outer.js",

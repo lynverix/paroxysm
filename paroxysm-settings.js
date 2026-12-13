@@ -8,6 +8,7 @@
         animatedBackground: true,
         searchEngine: "duckduckgo",
         customSearchUrl: "", // needs %s e.g. https://example.com/?q=%s
+        searchSuggestions: true,
         sidebarOrder: ["games", "assistant", "settings"],
         tabCloak: "off", // id from CLOAKS
         tabCloakLast: "", // preset menu switches back on
@@ -42,10 +43,10 @@
     ];
 
     const ENGINES = {
-        duckduckgo: { name: "DuckDuckGo", url: "https://duckduckgo.com/?q=", about: "Private search that doesn't track you" },
-        brave: { name: "Brave", url: "https://search.brave.com/search?q=", about: "Private search with its own index" },
-        google: { name: "Google", url: "https://www.google.com/search?q=", about: "The search engine everyone knows" },
-        ecosia: { name: "Ecosia", url: "https://www.ecosia.org/search?q=", about: "Its profits help plant trees" }
+        duckduckgo: { name: "DuckDuckGo", url: "https://duckduckgo.com/?q=", suggest: "https://duckduckgo.com/ac/?type=list&q=", about: "Private search that doesn't track you" },
+        brave: { name: "Brave", url: "https://search.brave.com/search?q=", suggest: "https://search.brave.com/api/suggest?q=", about: "Private search with its own index" },
+        google: { name: "Google", url: "https://www.google.com/search?q=", suggest: "https://suggestqueries.google.com/complete/search?client=firefox&q=", about: "The search engine everyone knows" },
+        ecosia: { name: "Ecosia", url: "https://www.ecosia.org/search?q=", suggest: "https://ac.ecosia.org/autocomplete?type=list&q=", about: "Its profits help plant trees" }
     };
 
     // images in assets/wallpapers, shown in this order: { name: "Sunset Alps", file: "sunset-alps.jpg" }
@@ -232,6 +233,11 @@
         return (ENGINES[s.searchEngine] ?? ENGINES.brave).url + q;
     }
 
+    // custom engines have no suggestions so DuckDuckGo's stand in
+    function suggestUrl(query, engine = get().searchEngine) {
+        return (ENGINES[engine] ?? ENGINES.duckduckgo).suggest + encodeURIComponent(query);
+    }
+
     // panic key target or "" if none valid
     function panicUrl() {
         const s = get();
@@ -246,7 +252,7 @@
     addEventListener("storage", e => { if (e.key === KEY) { cache = null; changed(); } });
 
     window.paroxysmSettings = {
-        get, set, searchUrl, panicUrl, sidebarOrder, parseHex, theme, wallpaper, wallUrl, thumbUrl, pickWallpaper, analyzeWallpaper,
+        get, set, searchUrl, suggestUrl, panicUrl, sidebarOrder, parseHex, theme, wallpaper, wallUrl, thumbUrl, pickWallpaper, analyzeWallpaper,
         defaults: DEFAULTS, engines: ENGINES, accents: ACCENTS, cloaks: CLOAKS, wallpapers: WALLPAPERS,
         panicTemplates: PANIC_TEMPLATES,
         onChange: fn => { listeners.add(fn); return () => listeners.delete(fn); }

@@ -110,6 +110,15 @@
                         <p class="hint" id="customHint">Put %s where your search words go, like https://example.com/?q=%s</p>
                     </div>
                 </div>
+                <div class="card" data-rise>
+                    <div class="row">
+                        <div>
+                            <h3 class="card-title">Search suggestions</h3>
+                            <p class="card-desc" style="margin-bottom:0">Suggests searches as you type on Home and in the address bar. What you type goes to your search engine through the proxy. A custom engine uses DuckDuckGo's suggestions.</p>
+                        </div>
+                        <button class="switch" id="suggestSwitch" role="switch" aria-checked="true" aria-label="Search suggestions"></button>
+                    </div>
+                </div>
             </section>
 
             <section class="settings-section" id="sec-proxy">
@@ -527,8 +536,13 @@
         }
         renderAI();
 
+        const suggestSwitch = $("suggestSwitch");
+        suggestSwitch.addEventListener("click", () => S.set({ searchSuggestions: S.get().searchSuggestions === false }));
+        const syncSuggest = () => suggestSwitch.setAttribute("aria-checked", String(S.get().searchSuggestions !== false));
+
         function syncAll() {
             syncAccent();
+            syncSuggest();
             syncWallpaper();
             renderTheme();
             syncAnim();
