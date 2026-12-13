@@ -56,6 +56,20 @@
 
         <main class="settings-main" id="settingsMain">
             <section class="settings-section active" id="sec-appearance">
+                <div class="card" id="wallCard" data-rise>
+                    <h3 class="card-title">Wallpaper</h3>
+                    <p class="card-desc">A picture behind paroxysm. Its colors tint buttons and highlights, and it picks light or dark for you.</p>
+                    <div class="wall-grid" id="wallGrid"></div>
+                </div>
+                <div class="card" id="blurCard" data-rise>
+                    <div class="row">
+                        <div>
+                            <h3 class="card-title">Blur wallpaper</h3>
+                            <p class="card-desc" style="margin-bottom:0">Blurs the wallpaper behind your tabs and address bar. Turn it off to see it sharp, just darker.</p>
+                        </div>
+                        <button class="switch" id="blurSwitch" role="switch" aria-checked="true" aria-label="Blur wallpaper"></button>
+                    </div>
+                </div>
                 <div class="card" data-rise>
                     <h3 class="card-title">Accent color</h3>
                     <p class="card-desc">Sets the color of the selected tab and the Home background, and gives the rest of the interface a slight tint.</p>
@@ -63,14 +77,14 @@
                 </div>
                 <div class="card" data-rise>
                     <h3 class="card-title">Theme</h3>
-                    <p class="card-desc">Light or dark. Your accent color tints whichever one you pick, including the Home background.</p>
+                    <p class="card-desc" id="themeDesc"></p>
                     <div class="choices two" id="themeList"></div>
                 </div>
                 <div class="card" data-rise>
                     <div class="row">
                         <div>
                             <h3 class="card-title">Animated background</h3>
-                            <p class="card-desc" style="margin-bottom:0">Slow moving color on the Home page. Turn it off for a still background.</p>
+                            <p class="card-desc" id="animDesc" style="margin-bottom:0"></p>
                         </div>
                         <button class="switch" id="animSwitch" role="switch" aria-checked="true" aria-label="Animated background"></button>
                     </div>
@@ -286,13 +300,48 @@
             if (!known && document.activeElement !== customInput) customInput.value = cur;
         }
 
+        // tiles built once; picking only moves selection
+        const wallGrid = $("wallGrid");
+        const wallTile = (file, name, art) => h("button", { class: "wall-tile", "data-file": file, onclick: e => {
+            wallGrid.querySelectorAll(".wall-tile").forEach(t => t.classList.toggle("selected", t === e.currentTarget));
+            S.pickWallpaper(file);
+        } }, art, h("span", { text: name }));
+        wallGrid.append(wallTile("", "None", h("div", { class: "wall-none" })), ...S.wallpapers.map(w => {
+            const img = h("img", { alt: "", src: S.thumbUrl(w) });
+            img.onerror = () => { img.onerror = null; img.src = S.wallUrl(w); }; // no preview made yet
+            return wallTile(w.file, w.name, img);
+        }));
+        $("wallCard").hidden = !S.wallpapers.length;
+        const blurSwitch = $("blurSwitch");
+        blurSwitch.addEventListener("click", () => S.set({ wallpaperBlur: S.get().wallpaperBlur === false }));
+
+        function syncWallpaper() {
+            const cur = S.wallpaper()?.file ?? "";
+            wallGrid.querySelectorAll(".wall-tile").forEach(t => t.classList.toggle("selected", t.dataset.file === cur));
+            $("blurCard").hidden = !cur;
+            blurSwitch.setAttribute("aria-checked", String(S.get().wallpaperBlur !== false));
+        }
+
         function renderTheme() {
+            const walled = !!S.wallpaper();
             choiceList($("themeList"), [{ id: "dark", label: "Dark" }, { id: "light", label: "Light" }],
-                S.get().theme, id => S.set({ theme: id }));
+                S.theme(), id => S.set({ theme: id }));
+            $("themeList").querySelectorAll(".choice").forEach(b => { b.disabled = walled; });
+            $("themeDesc").textContent = walled
+                ? "Your wallpaper picks light or dark. Choose None under Wallpaper to pick it yourself."
+                : "Light or dark. Your accent color tints whichever one you pick, including the Home background.";
         }
 
         const animSwitch = $("animSwitch");
         animSwitch.addEventListener("click", () => S.set({ animatedBackground: !S.get().animatedBackground }));
+        function syncAnim() {
+            const walled = !!S.wallpaper();
+            animSwitch.disabled = walled;
+            animSwitch.setAttribute("aria-checked", String(!walled && S.get().animatedBackground !== false));
+            $("animDesc").textContent = walled
+                ? "Off while a wallpaper is set, because the wallpaper takes the Home page's place."
+                : "Slow moving color on the Home page. Turn it off for a still background.";
+        }
 
         const SIDEBAR_LABELS = { games: ["Games", "gamepad-2"], assistant: ["AI", "sparkles"], settings: ["Settings", "settings"] };
         function renderSidebar() {
@@ -306,7 +355,7 @@
         }
 
         function renderEngines() {
-            const items = Object.entries(S.engines).map(([id, e]) => ({ id, label: e.name + (id === S.defaults.searchEngine ? " (default)" : "") }));
+            const items = Object.entries(S.engines).map(([id, e]) => ({ id, label: e.name + (id === S.defaults.searchEngine ? " (recommended)" : "") }));
             items.push({ id: "custom", label: "Custom" });
             choiceList($("engineList"), items, S.get().searchEngine, id => S.set({ searchEngine: id }));
             $("customField").hidden = S.get().searchEngine !== "custom";
@@ -451,8 +500,9 @@
 
         function syncAll() {
             syncAccent();
+            syncWallpaper();
             renderTheme();
-            animSwitch.setAttribute("aria-checked", String(S.get().animatedBackground !== false));
+            syncAnim();
             renderSidebar();
             renderEngines();
             renderCloaks();

@@ -212,7 +212,7 @@ void main() {
     setColors(accentColors());
 
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const wantsMotion = () => !reduceMotion && paroxysmSettings.get().animatedBackground !== false;
+    const wantsMotion = () => !reduceMotion && paroxysmSettings.get().animatedBackground !== false && !paroxysmSettings.wallpaper();
 
     // pointer smoothed as upstream (only parallax reads it while mouseInfluence is 0)
     const pointerTarget = new THREE.Vector2(0, 0);

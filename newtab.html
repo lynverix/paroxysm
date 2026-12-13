@@ -203,7 +203,7 @@
         // logo follows theme
         const logo = document.getElementById("logo");
         function syncLogo() {
-            const mode = paroxysmSettings.get().theme === "light" ? "lightmode" : "darkmode";
+            const mode = paroxysmSettings.theme() === "light" ? "lightmode" : "darkmode";
             logo.src = `assets/paroxysm/paroxysm_${mode}_logo.png`;
         }
         syncLogo();

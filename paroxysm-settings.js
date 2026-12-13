@@ -6,7 +6,7 @@
         accent: "#ae72df", // "Paroxysm" main accent
         theme: "dark", // "dark" | "light"
         animatedBackground: true,
-        searchEngine: "brave",
+        searchEngine: "duckduckgo",
         customSearchUrl: "", // needs %s e.g. https://example.com/?q=%s
         sidebarOrder: ["games", "assistant", "settings"],
         tabCloak: "off", // id from CLOAKS
@@ -17,7 +17,11 @@
         panicTemplate: "classroom", // id from PANIC_TEMPLATES
         panicCustomUrl: "",
         wispPreferred: "", // wisp id to try first; empty = automatic
-        customWisp: [] // wisp URLs added by user
+        customWisp: [], // wisp URLs added by user
+        wallpaper: "", // file from WALLPAPERS; empty = Color Bends on Home
+        wallpaperBlur: true,
+        wallpaperTheme: "dark", // picked from wallpaper brightness; replaces theme while a wallpaper is set
+        welcomed: false // first-visit popup shown
     };
 
     // one-word accent names; first is default
@@ -37,11 +41,15 @@
     ];
 
     const ENGINES = {
-        brave: { name: "Brave", url: "https://search.brave.com/search?q=" },
-        google: { name: "Google", url: "https://www.google.com/search?q=" },
-        duckduckgo: { name: "DuckDuckGo", url: "https://duckduckgo.com/?q=" },
-        ecosia: { name: "Ecosia", url: "https://www.ecosia.org/search?q=" }
+        duckduckgo: { name: "DuckDuckGo", url: "https://duckduckgo.com/?q=", about: "Private search that doesn't track you" },
+        brave: { name: "Brave", url: "https://search.brave.com/search?q=", about: "Private search with its own index" },
+        google: { name: "Google", url: "https://www.google.com/search?q=", about: "The search engine everyone knows" },
+        ecosia: { name: "Ecosia", url: "https://www.ecosia.org/search?q=", about: "Its profits help plant trees" }
     };
+
+    // images in assets/wallpapers, shown in this order: { name: "Sunset Alps", file: "sunset-alps.jpg" }
+    // optional accent: "#hex" overrides color picked from image; run python tools/thumbs.py after adding one
+    const WALLPAPERS = [];
 
     // tab disguise presets: title and icon site
     const CLOAKS = [
@@ -122,9 +130,78 @@
         document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
     }
 
+    const wallpaper = () => WALLPAPERS.find(w => w.file === get().wallpaper) ?? null;
+    const theme = () => wallpaper() ? get().wallpaperTheme : get().theme;
+    const wallUrl = w => "assets/wallpapers/" + w.file;
+    const thumbUrl = w => "assets/wallpapers/thumbs/" + w.file.replace(/\.\w+$/, "") + ".webp";
+
+    function applyWallpaper() {
+        const w = wallpaper(), root = document.documentElement;
+        root.classList.toggle("wall", !!w);
+        root.classList.toggle("wall-blur", !!w && get().wallpaperBlur !== false);
+        if (w) root.style.setProperty("--wall", `url("${wallUrl(w)}")`);
+        else root.style.removeProperty("--wall");
+    }
+
+    function hsl(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+        if (!d) return [0, 0, l];
+        const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+        return [h * 60, d / (1 - Math.abs(2 * l - 1)), l];
+    }
+    function hslHex(h, s, l) {
+        const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+        return "#" + [f(0), f(8), f(4)].map(v => v.toString(16).padStart(2, "0")).join("");
+    }
+
+    // strongest hue of preview becomes accent; average brightness picks light or dark
+    function analyzeWallpaper(w) {
+        return new Promise(resolve => {
+            const img = new Image();
+            img.onerror = () => resolve(null);
+            img.onload = () => {
+                const c = document.createElement("canvas");
+                c.width = c.height = 48;
+                const ctx = c.getContext("2d", { willReadFrequently: true });
+                ctx.drawImage(img, 0, 0, 48, 48);
+                const px = ctx.getImageData(0, 0, 48, 48).data;
+                const bins = Array.from({ length: 24 }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
+                let lum = 0;
+                for (let i = 0; i < px.length; i += 4) {
+                    const rgb = [px[i], px[i + 1], px[i + 2]];
+                    lum += relativeLuminance(rgb);
+                    const [h, s, l] = hsl(...rgb);
+                    if (s < .2 || l < .1 || l > .92) continue;
+                    const wt = s * (1 - Math.abs(l - .55));
+                    const bin = bins[Math.floor(h / 15) % 24];
+                    bin.w += wt; bin.r += rgb[0] * wt; bin.g += rgb[1] * wt; bin.b += rgb[2] * wt;
+                }
+                const top = bins.reduce((a, b) => b.w > a.w ? b : a);
+                const look = { wallpaperTheme: lum / (px.length / 4) > .3 ? "light" : "dark" };
+                if (w.accent && parseHex(w.accent)) look.accent = w.accent;
+                else if (top.w > 0) {
+                    const [h, s, l] = hsl(top.r / top.w, top.g / top.w, top.b / top.w);
+                    look.accent = hslHex(h, Math.min(.85, Math.max(.45, s)), Math.min(.68, Math.max(.52, l)));
+                }
+                resolve(look);
+            };
+            img.src = thumbUrl(w);
+        });
+    }
+
+    let picking = 0;
+    async function pickWallpaper(file) {
+        const w = WALLPAPERS.find(x => x.file === file), turn = ++picking;
+        if (!w) return set({ wallpaper: "" });
+        const look = await analyzeWallpaper(w);
+        if (turn === picking) set({ wallpaper: file, ...look });
+    }
+
     function changed() {
         applyAccent(get().accent);
-        applyTheme(get().theme);
+        applyTheme(theme());
+        applyWallpaper();
         listeners.forEach(fn => { try { fn(get()); } catch (e) { console.error(e); } });
     }
 
@@ -158,12 +235,13 @@
     addEventListener("storage", e => { if (e.key === KEY) { cache = null; changed(); } });
 
     window.paroxysmSettings = {
-        get, set, searchUrl, panicUrl, sidebarOrder, parseHex,
-        defaults: DEFAULTS, engines: ENGINES, accents: ACCENTS, cloaks: CLOAKS,
+        get, set, searchUrl, panicUrl, sidebarOrder, parseHex, theme, wallpaper, wallUrl, thumbUrl, pickWallpaper,
+        defaults: DEFAULTS, engines: ENGINES, accents: ACCENTS, cloaks: CLOAKS, wallpapers: WALLPAPERS,
         panicTemplates: PANIC_TEMPLATES,
         onChange: fn => { listeners.add(fn); return () => listeners.delete(fn); }
     };
 
     applyAccent(get().accent);
-    applyTheme(get().theme);
+    applyTheme(theme());
+    applyWallpaper();
 })();

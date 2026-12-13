@@ -12,6 +12,9 @@ const SKIP_EXT = [".md", ".py"];
 
 const SW = ["controller/controller.sw.js", "sw-glue.js"];
 
+// full wallpapers download only when picked; their previews warm with everything else
+const lazy = p => p.startsWith("assets/wallpapers/") && !p.startsWith("assets/wallpapers/thumbs/");
+
 // enough to show shell and proxy a page
 const BOOT = [
     "index.html",
@@ -66,7 +69,7 @@ export function build(ref) {
         sw: SW,
         docs: Object.keys(files).filter(p => p.endsWith(".html")),
         boot: [...new Set(BOOT)],
-        warm: Object.keys(files).filter(p => !BOOT.includes(p) && !p.endsWith(".map")),
+        warm: Object.keys(files).filter(p => !BOOT.includes(p) && !p.endsWith(".map") && !lazy(p)),
         files
     };
 }

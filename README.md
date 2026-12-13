@@ -18,6 +18,7 @@ It grew out of an older project called mirage and runs on [Scramjet](https://git
 1. Grab [`index.svg`](https://github.com/lynverix/paroxysm/blob/main/index.svg). On that page, hit the download button ("Download raw file").
 2. Open the file in Chrome. Double-clicking it usually does the trick.
 3. Give it a few seconds the first time. paroxysm downloads about 3 MB and checks every file before it starts. After that it opens almost instantly.
+4. Pick a wallpaper (or skip it) and a search engine. You can change both later in Settings.
 
 Your address bar will keep showing the file you opened; paroxysm lives inside it. Your settings, bookmarks and chats stay in your browser, so they'll be waiting for you next time.
 
@@ -39,7 +40,7 @@ Rather have a link than a file? [paroxysm-deploy](https://github.com/lynverix/pa
   - **Tab disguise** makes your tab look like Google Docs, Classroom or another site.
   - **Panic key** (backtick by default) whisks you off to a page of your choice in an instant.
   - **Character masking** swaps letters in paroxysm's own text for lookalikes.
-- **Make it look right.** Pick an accent colour, dark or light theme, an animated or still Home background, and your search engine (Brave, Google, DuckDuckGo, Ecosia or your own).
+- **Make it look right.** Pick a wallpaper and the tabs and address bar sit over it like tinted glass, with buttons coloured to match. Without one, choose an accent colour, dark or light theme, and an animated or still Home background. Search with DuckDuckGo (the default), Brave, Google, Ecosia or your own engine.
 
 Everything else lives in the menu (top right) and in Settings.
 
@@ -96,9 +97,17 @@ The service worker (`loader-sw.js`) only serves files whose SHA-256 matches the 
 | `paroxysm-adapter.js`, `sw-glue.js`, `paroxysm-transport.js`, `paroxysm-outer.js` | Small layers around the engine: run from any folder, scramble proxied addresses (the controller's `prefix` and `codec`), register `loader-sw.js`, skip view transitions on YouTube, reconnect after a wisp drop, and pass the tab title and icon to the launcher |
 | `scramjet/`, `controller/`, `epoxy/`, `sw.js` | The proxy engine: Scramjet 2.1.0, controller 0.1.0 and Epoxy transport 3.0.2. Leave these alone; `python verify_protected.py` checks them against `protected.sha256` |
 | `apps-script/` | The Google Apps Script launcher (`Code.gs`, `index.html`); not part of releases. Setup steps are in [paroxysm-deploy](https://github.com/lynverix/paroxysm-deploy) |
-| `tools/` | `make-manifest.mjs` (local test manifest), `release.mjs` (publishing), `keygen.mjs` (signing key) and `epoxy/` (rebuilds `epoxy/index.js`) |
+| `tools/` | `make-manifest.mjs` (local test manifest), `release.mjs` (publishing), `keygen.mjs` (signing key), `thumbs.py` (wallpaper previews) and `epoxy/` (rebuilds `epoxy/index.js`) |
 | `encode_wisp.py` | Turns a text file of `wss://` URLs into entries for `paroxysm.config.js` |
-| `fonts/`, `assets/`, `licenses/` | Inter, the paroxysm logo and icons, and third-party licences |
+| `fonts/`, `assets/`, `licenses/` | Inter, the paroxysm logo and icons, the wallpapers (`assets/wallpapers/`, previews in `thumbs/`), and third-party licences |
+
+### Adding a wallpaper
+
+1. Put the image in `assets/wallpapers/`. JPG, PNG and WebP all work; around 1920 px wide keeps the download small.
+2. Add a line for it to `WALLPAPERS` in `paroxysm-settings.js`, for example `{ name: "Sunset Alps", file: "sunset-alps.jpg" }`. Tiles show in the order of the list. paroxysm picks the accent from the picture; add `accent: "#hex"` to the line if you'd rather choose it.
+3. Run `python tools/thumbs.py` (needs Pillow: `pip install pillow`). It makes the small previews the tiles use.
+
+Previews download with the rest of paroxysm. A full wallpaper only downloads when someone picks it.
 
 ### Wisp servers
 
