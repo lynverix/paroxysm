@@ -44,6 +44,8 @@
         <div class="sc-edit"><button id="scEdit" type="button"></button></div>
     </div>
 
+    <a class="wall-credit" id="wallCredit" target="_blank" rel="noopener noreferrer" hidden></a>
+
     <!-- Three.js pinned with integrity hash; page falls back to plain gradient if it cannot load -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"
         integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu"
@@ -208,6 +210,18 @@
         }
         syncLogo();
         paroxysmSettings.onChange(syncLogo);
+
+        // photographer credit for current wallpaper; link opens a normal browser tab
+        const wallCredit = document.getElementById("wallCredit");
+        function syncCredit() {
+            const w = paroxysmSettings.wallpaper();
+            wallCredit.hidden = !w?.credit;
+            wallCredit.textContent = w?.credit ?? "";
+            if (/^https?:\/\//i.test(w?.creditUrl ?? "")) wallCredit.href = w.creditUrl;
+            else wallCredit.removeAttribute("href");
+        }
+        syncCredit();
+        paroxysmSettings.onChange(syncCredit);
 
         // missing logo image: show name as text
         document.getElementById("logo").addEventListener("error", () => {

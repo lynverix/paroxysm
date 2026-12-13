@@ -986,6 +986,10 @@ html.wall .tab.active :is(.icon, img) { filter: none; }
 html.wall .rail .new-tab-btn { background: transparent; }
 html.wall:has(> body.newtab), html.wall body.newtab { background: transparent; }
 html.wall .bg-canvas { display: none; }
+html.wall body.newtab > .wall-credit { position: fixed; left: var(--s4); bottom: var(--s3); max-width: calc(100vw - 32px); overflow: hidden; color: rgb(255 255 255 / .82); font-size: 11.5px; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgb(0 0 0 / .6); }
+html.wall[data-theme="light"] body.newtab > .wall-credit { color: rgb(0 0 0 / .68); text-shadow: 0 1px 3px rgb(255 255 255 / .7); }
+html.wall body.newtab > a.wall-credit[href]:hover { color: var(--text); text-decoration: underline; }
+.wall-credit:not([href]) { pointer-events: none; }
 
 /* wallpaper tiles (welcome popup and Settings) */
 .wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s3); }

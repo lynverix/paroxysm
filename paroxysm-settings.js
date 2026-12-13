@@ -48,7 +48,8 @@
     };
 
     // images in assets/wallpapers, shown in this order: { name: "Sunset Alps", file: "sunset-alps.jpg" }
-    // optional accent: "#hex" overrides color picked from image; run python tools/thumbs.py after adding one
+    // optional accent: "#hex" overrides color picked from image; credit: "Photo by ... on Unsplash" and creditUrl show on Home
+    // run python tools/thumbs.py after adding one
     const WALLPAPERS = [];
 
     // tab disguise presets: title and icon site

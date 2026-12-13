@@ -104,7 +104,7 @@ The service worker (`loader-sw.js`) only serves files whose SHA-256 matches the 
 ### Adding a wallpaper
 
 1. Put the image in `assets/wallpapers/`. JPG, PNG and WebP all work; around 1920 px wide keeps the download small.
-2. Add a line for it to `WALLPAPERS` in `paroxysm-settings.js`, for example `{ name: "Sunset Alps", file: "sunset-alps.jpg" }`. Tiles show in the order of the list. paroxysm picks the accent from the picture; add `accent: "#hex"` to the line if you'd rather choose it.
+2. Add a line for it to `WALLPAPERS` in `paroxysm-settings.js`, for example `{ name: "Sunset Alps", file: "sunset-alps.jpg" }`. Tiles show in the order of the list. paroxysm picks the accent from the picture; add `accent: "#hex"` to the line if you'd rather choose it. To credit the photographer, add `credit: "Photo by Jane Doe on Unsplash"` and, if you like, `creditUrl: "https://unsplash.com/photos/..."`. The credit shows small in the bottom-left corner of Home while that wallpaper is set.
 3. Run `python tools/thumbs.py` (needs Pillow: `pip install pillow`). It makes the small previews the tiles use.
 
 Previews download with the rest of paroxysm. A full wallpaper only downloads when someone picks it.
