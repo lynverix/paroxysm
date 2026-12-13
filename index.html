@@ -954,7 +954,7 @@
             const startAccent = S.get().accent;
             let at = 0, closing = false;
             const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-            const back = make("div", "modal-back welcome-back");
+            const back = make("div", "modal-back blur");
             const box = make("div", "modal welcome");
             box.setAttribute("role", "dialog");
             box.setAttribute("aria-modal", "true");
@@ -1019,14 +1019,19 @@
                 page.append(...heading("Pick a search engine", "paroxysm uses it when you search from Home or the address bar."), grid);
             }
 
-            // popup grows or shrinks to the new step, up to window height
+            // every step gets the tallest step's height so popup never changes size; shorter steps stretch to fill
             function fit() {
-                const page = view.lastElementChild;
-                page.style.bottom = "auto";
-                const natural = page.offsetHeight;
-                page.style.bottom = "";
+                const tallest = Math.max(...steps.map(st => {
+                    const page = make("div", "wl-page");
+                    page.style.cssText = "visibility: hidden; bottom: auto";
+                    (st === "wallpaper" ? wallpaperPage : enginePage)(page);
+                    view.append(page);
+                    const h = page.offsetHeight;
+                    page.remove();
+                    return h;
+                }));
                 const room = innerHeight - 48 - (box.offsetHeight - view.offsetHeight);
-                view.style.height = Math.max(160, Math.min(natural, room)) + "px";
+                view.style.height = Math.max(160, Math.min(tallest, room)) + "px";
             }
 
             function show(i) {
@@ -1049,7 +1054,6 @@
                 right.textContent = i === steps.length - 1 ? "Finish" : "Next";
                 right.disabled = steps[i] === "wallpaper" && !S.wallpaper();
                 segs.forEach((seg, n) => seg.classList.toggle("on", n <= i));
-                fit();
             }
 
             function close() {
@@ -1069,6 +1073,7 @@
             addEventListener("resize", fit);
             document.body.append(back);
             show(0);
+            fit();
             requestAnimationFrame(() => requestAnimationFrame(() => view.classList.remove("instant")));
             (view.querySelector(".wall-tile, .wl-engine") ?? right).focus({ preventScroll: true });
         }
