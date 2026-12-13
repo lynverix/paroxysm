@@ -1,7 +1,7 @@
 {
  "v": 1,
- "seq": 1797190127837,
- "ref": "cf52ed1e7ac193d4108ca3a2d458b41c2cbef5f2",
+ "seq": 1797194260923,
+ "ref": "4b89b9cff7ea5c5b9e356af3a320bedab0dbfc4a",
  "sw": [
   "controller/controller.sw.js",
   "sw-glue.js"
@@ -19,6 +19,7 @@
   "index.html",
   "paroxysm.css",
   "paroxysm-settings.js",
+  "paroxysm-suggest.js",
   "paroxysm.config.js",
   "paroxysm-cloak.js",
   "paroxysm-outer.js",
@@ -199,8 +200,8 @@
    39279
   ],
   "index.html": [
-   "gOrCPQrZEBXee6QbO6DRgZbdm4YSPwy6U/W26ZM4Uhw=",
-   88821
+   "fI9scrczwyhlJBds0TcF4NzduEIAby2apyWAqM5n/aI=",
+   91473
   ],
   "licenses/inter-OFL.txt": [
    "Owpfyj0XlCzeiJBpiJ3tu70HXptZmWjIKpX02UTps0U=",
@@ -219,8 +220,8 @@
    10867
   ],
   "newtab.html": [
-   "jCFYMrD0l52xB0NCwRCzF6wPxcYhN7nYtNnD/1gzhT8=",
-   15124
+   "b5YnptUfsZnunbdjuJsmrMnKeXokGaCm9wvhJb6lu58=",
+   16214
   ],
   "paroxysm-adapter.js": [
    "MRreiDybAg0zKv0winZIzHHIdQroHS2Mgs9ZBxDMCFM=",
@@ -235,8 +236,8 @@
    58943
   ],
   "paroxysm-changelog.js": [
-   "OryrityU2Colsiat62gMDK6PpDzkPRDLhysvwOoLg2A=",
-   2630
+   "L3PDaejV1qs7UHfP+i8wMp9YB6abTKwJvUVnBM5r1kc=",
+   2770
   ],
   "paroxysm-cloak.js": [
    "7sOZlEn3dho+06GxuLbApPHwjbvR7ilAMPGaT++ZHhs=",
@@ -251,8 +252,12 @@
    1720
   ],
   "paroxysm-settings.js": [
-   "TrNP0SQo3b2NA77XmsQWAQmcGMKS/85LC8oQtFiDLhA=",
-   13029
+   "miMORlHtVfqZJZAno+XfEFNza1GRFCyhya8mW7bclRg=",
+   13552
+  ],
+  "paroxysm-suggest.js": [
+   "PTmp2KwqvLtHovlaOpXiVwZxW1gygb5fMBRTGzHKTtE=",
+   5470
   ],
   "paroxysm-transport.js": [
    "Weulregqi7dQeH0taC2lvm4cvcrG84zpvB9ylKpIg+4=",
@@ -263,8 +268,8 @@
    5657
   ],
   "paroxysm.css": [
-   "jq0ISrytOlnBSACmDX0GZzrWwnGyOwvDr4O507kYHd0=",
-   50617
+   "feaksO3Eyqc+jRiRhqYUvMmm55m00Yqyyd0q5tQniQE=",
+   51512
   ],
   "puter-frame.html": [
    "bmNxioDApeLDZdYxKp+EJuzA00tP9fNjr1TLragTKc0=",
@@ -279,8 +284,8 @@
    583429
   ],
   "settings.html": [
-   "XCj7/4o9p4EQMxN8eE3YWTfBwiPCSyvmsK35WTDSEaY=",
-   35240
+   "iIlyn7padYP6YuF/kd6xRvstFpVGBnFCnNURlwqJyfo=",
+   36234
   ],
   "sw-glue.js": [
    "MmvxU5E8qEIN33Bnq5B3THHF4QsHTs5KGggu2gTj7Po=",
@@ -288,7 +293,7 @@
   ]
  },
  "sig": {
-  "s": "FZbHM6xJWJ7J0fk5p2rpWtSvShtNEqNVOtKUgR/jgNPrePwxTcgB8SJVFQdh2NDKWapwaqx/yxS9vONZGoQtVQ==",
-  "m": "{\"v\":1,\"seq\":1797190127837,\"ref\":\"cf52ed1e7ac193d4108ca3a2d458b41c2cbef5f2\",\"sw\":[\"controller/controller.sw.js\",\"sw-glue.js\"],\"docs\":[\"assistant.html\",\"changelog.html\",\"games.html\",\"index.html\",\"newtab.html\",\"puter-frame.html\",\"settings.html\"],\"boot\":[\"index.html\",\"paroxysm.css\",\"paroxysm-settings.js\",\"paroxysm.config.js\",\"paroxysm-cloak.js\",\"paroxysm-outer.js\",\"scramjet/scramjet.js\",\"scramjet/scramjet.wasm\",\"controller/controller.api.js\",\"controller/controller.inject.js\",\"paroxysm-adapter.js\",\"epoxy/index.js\",\"paroxysm-transport.js\",\"newtab.html\",\"newtab-bg.js\",\"paroxysm-rise.js\",\"fonts/inter-latin-wght-normal.woff2\",\"assets/paroxysm/paroxysm_darkmode_icon.png\",\"assets/paroxysm/paroxysm_lightmode_icon.png\",\"assets/paroxysm/paroxysm_darkmode_logo.png\",\"assets/paroxysm/paroxysm_lightmode_logo.png\",\"controller/controller.sw.js\",\"sw-glue.js\"],\"warm\":[\"assets/paroxysm/paroxysm_darkmode_favicon.ico\",\"assets/paroxysm/paroxysm_lightmode_favicon.ico\",\"assets/wallpapers/thumbs/canyon.webp\",\"assets/wallpapers/thumbs/el-capitan.webp\",\"assets/wallpapers/thumbs/forest.webp\",\"assets/wallpapers/thumbs/highlands.webp\",\"assets/wallpapers/thumbs/iceland.webp\",\"assets/wallpapers/thumbs/mountain-valley.webp\",\"assistant.html\",\"changelog.html\",\"controller/controller-external.mjs\",\"fonts/inter-cyrillic-ext-wght-normal.woff2\",\"fonts/inter-cyrillic-wght-normal.woff2\",\"fonts/inter-greek-wght-normal.woff2\",\"games.html\",\"licenses/inter-OFL.txt\",\"licenses/lucide-ISC.txt\",\"licenses/react-bits-MIT-CommonsClause.txt\",\"paroxysm-ai-settings.js\",\"paroxysm-ai.js\",\"paroxysm-changelog.js\",\"puter-frame.html\",\"settings.html\"],\"files\":{\"assets/paroxysm/paroxysm_darkmode_favicon.ico\":[\"yzP2OkSWk7M+LyRD6NpLteR1IhJ1coHbfYf8nkp0PCo=\",4286],\"assets/paroxysm/paroxysm_darkmode_icon.png\":[\"JQcC8XyTsegB7Rd8iA1UrA2G26DSr8/JLZVWnUUhE2s=\",10626],\"assets/paroxysm/paroxysm_darkmode_logo.png\":[\"Y6wFeHz1rf9F9BchYRID5K6C7CJ6JRF4CwAoyw8ZWC4=\",29483],\"assets/paroxysm/paroxysm_lightmode_favicon.ico\":[\"kUz8g2ZzxTtq8flJhNSpat187f3htWsLg8m9gebXpBQ=\",4286],\"assets/paroxysm/paroxysm_lightmode_icon.png\":[\"Ph2Cp7bAXWzgJ/o5cUwo6RCqrxfOdfMdZryXfdhlf0Q=\",10626],\"assets/paroxysm/paroxysm_lightmode_logo.png\":[\"fnAdBet85Gyn4ajM7qR2pdDTp+izTC92j9eF49lESiU=\",29483],\"assets/wallpapers/canyon.jpg\":[\"n24fDAsXm6iW7MoFoEwEXQHdfPtBGYEnNspZC2ndMQM=\",626583],\"assets/wallpapers/el-capitan.jpg\":[\"TmDWUS0eeoW+1CuqgjnLZfVvu2mTVfYoqqDUCx2hHSc=\",957106],\"assets/wallpapers/forest.jpg\":[\"g7VslJDhBf5fE97wVNG3HapduH/CZrQufPOAjRtrdN4=\",752926],\"assets/wallpapers/highlands.jpg\":[\"F0Cin2jpCMAABkaMro5X6OQ1srS64Fq9F3qrhBya4ZY=\",964521],\"assets/wallpapers/iceland.jpg\":[\"ERpm92V4datZ5hMK03gkHzXTssqcsR15jVLb6Mokw+4=\",358760],\"assets/wallpapers/mountain-valley.jpg\":[\"GJRgrQrOfitk2GsrNvFPC9W/Eu42aZ4Edmn7Sy/4/+o=\",873547],\"assets/wallpapers/thumbs/canyon.webp\":[\"XVcnSzeujnXdR5r5bUqjo6Mz5//NECjkh0J0sFFn664=\",19430],\"assets/wallpapers/thumbs/el-capitan.webp\":[\"5CpT+kEg7zvIz+aQ1Or3yL7tWHlZeDNszFdpAc5N1Nc=\",35106],\"assets/wallpapers/thumbs/forest.webp\":[\"TfyZ+Y2C2nP6SQsUKTe+zskWHUujllINr+wiDslCyVg=\",25454],\"assets/wallpapers/thumbs/highlands.webp\":[\"nJgObyAQX+Jav4m9FCVwWx5faGYK1jRl0LvsEusA1PU=\",45790],\"assets/wallpapers/thumbs/iceland.webp\":[\"HMIjWloqJ+7/egLn3ky087VJmU4/bpCQSvreGU/YFZk=\",9086],\"assets/wallpapers/thumbs/mountain-valley.webp\":[\"XM6KJH6Ah71aJjXng7tZmnODXIuffo4yFOos6/HNNHA=\",39278],\"assistant.html\":[\"+OvQxqqROUL8D1zLMnxQWiY1sx0aLmUCrL9OiFR4ipQ=\",51825],\"changelog.html\":[\"boZY8Y7lFqbC3MA7wB5jvZLL/cqNnjp7QVY3fkvG04c=\",7405],\"controller/controller-external.mjs\":[\"l5VqGxdKDBNDhibOEduqedzbIQUVqMq8/66l8/KD088=\",294],\"controller/controller.api.js\":[\"e1Fzmc1t8g722Aia20xyywjlOJTjTWo5rq0JNWNHjqQ=\",25802],\"controller/controller.api.js.map\":[\"MoVT0LftTPgZbnHmSzzSRKCHhevxrIeJBYGF7VCBbtQ=\",103348],\"controller/controller.inject.js\":[\"jMifziAMIMefXj+5YIVV/MngwvU+zK15zJeFW0KWqx8=\",6421],\"controller/controller.inject.js.map\":[\"85yzT6ZBnVnKEgjD4JSI4C+tmg/tF8ZPLf36AqKAg7E=\",24454],\"controller/controller.sw.js\":[\"gFMJclmT0xqOVAwgxXXcwXaobn/fxrnWnM9O6PlMc20=\",4576],\"controller/controller.sw.js.map\":[\"qNG5KvVjfkIJldhmChGeoLecjl3CybkRGD6I2wEj1uM=\",18693],\"epoxy/index.js\":[\"pDbjyy/sXjT8144GiffCmzH7LgjMktTwLnamIeZX+is=\",1718763],\"fonts/inter-cyrillic-ext-wght-normal.woff2\":[\"yhVwYzOaxK1BjyFPOr/tEZsHmKtNN3OGzlyeWnpDXr0=\",25960],\"fonts/inter-cyrillic-wght-normal.woff2\":[\"cdXuk8wenx1SCjqLZkVt4Yx4edjfCdV/zS6v91/vAHU=\",18748],\"fonts/inter-greek-wght-normal.woff2\":[\"G+NEjikvvwX/4Xb+HkPxNQE9ULHn0yStGlWPYj07tvY=\",18996],\"fonts/inter-latin-wght-normal.woff2\":[\"MQDndehhbNJhG+7PojpCY9cDdYZ4m0PwNSNqLm+9TGI=\",48256],\"games.html\":[\"BmoHyjDfNQhoPQYRVTUfTmCaupYq1kjGnOAUI5AZPzY=\",39279],\"index.html\":[\"gOrCPQrZEBXee6QbO6DRgZbdm4YSPwy6U/W26ZM4Uhw=\",88821],\"licenses/inter-OFL.txt\":[\"Owpfyj0XlCzeiJBpiJ3tu70HXptZmWjIKpX02UTps0U=\",4477],\"licenses/lucide-ISC.txt\":[\"tJUEe9k6mwaRNREHb1BNq6F9W76z4GUPO7U6QiAynFc=\",3208],\"licenses/react-bits-MIT-CommonsClause.txt\":[\"S90fpZprfVlUvDshPbw05FXGNalLvOz5KTVTeX0PrQI=\",2060],\"newtab-bg.js\":[\"Qp0TB5GpOnGmDsTSZRs7pzlFZ+duU5BU5QG+qnzGR+0=\",10867],\"newtab.html\":[\"jCFYMrD0l52xB0NCwRCzF6wPxcYhN7nYtNnD/1gzhT8=\",15124],\"paroxysm-adapter.js\":[\"MRreiDybAg0zKv0winZIzHHIdQroHS2Mgs9ZBxDMCFM=\",4168],\"paroxysm-ai-settings.js\":[\"lJVpY07lSvm9bifFKTURmUmBA5INxaZ8Ob12HLV/U68=\",13367],\"paroxysm-ai.js\":[\"n0tJ/wtPktE22pr5AA9AnLMLlAUcYqMHASCfYdJpAaI=\",58943],\"paroxysm-changelog.js\":[\"OryrityU2Colsiat62gMDK6PpDzkPRDLhysvwOoLg2A=\",2630],\"paroxysm-cloak.js\":[\"7sOZlEn3dho+06GxuLbApPHwjbvR7ilAMPGaT++ZHhs=\",6527],\"paroxysm-outer.js\":[\"/5OLAS/ejbHXt5Xix7sgK6irA0Hpzm61YkosHGcUxmc=\",807],\"paroxysm-rise.js\":[\"QxYTOdtT0lyQnYypF28RrJZ8YwhTNyP7KY/7AQk54bE=\",1720],\"paroxysm-settings.js\":[\"TrNP0SQo3b2NA77XmsQWAQmcGMKS/85LC8oQtFiDLhA=\",13029],\"paroxysm-transport.js\":[\"Weulregqi7dQeH0taC2lvm4cvcrG84zpvB9ylKpIg+4=\",3350],\"paroxysm.config.js\":[\"JNSN0ToysrmcFC2J+JW9U6oXRr0aPxOxBp2i4czJIsY=\",5657],\"paroxysm.css\":[\"jq0ISrytOlnBSACmDX0GZzrWwnGyOwvDr4O507kYHd0=\",50617],\"puter-frame.html\":[\"bmNxioDApeLDZdYxKp+EJuzA00tP9fNjr1TLragTKc0=\",8463],\"scramjet/scramjet.js\":[\"XE18KyrHeO44IWI87Jp5CQkfpTcyfG9v0SMSUks9OLc=\",227493],\"scramjet/scramjet.wasm\":[\"7r/ax0Nej0k5yRCeODT7fzpn58N4D0aj/2H3po3cAc0=\",583429],\"settings.html\":[\"XCj7/4o9p4EQMxN8eE3YWTfBwiPCSyvmsK35WTDSEaY=\",35240],\"sw-glue.js\":[\"MmvxU5E8qEIN33Bnq5B3THHF4QsHTs5KGggu2gTj7Po=\",227]}}"
+  "s": "7SCwm9+B0cyTDQbfPjLatolOk0ArQLNnUjOCmMpyqIpCUxgnfNkuCQ35o9pxZF5stR4pSOdm8BNLyti+Y6x7BA==",
+  "m": "{\"v\":1,\"seq\":1797194260923,\"ref\":\"4b89b9cff7ea5c5b9e356af3a320bedab0dbfc4a\",\"sw\":[\"controller/controller.sw.js\",\"sw-glue.js\"],\"docs\":[\"assistant.html\",\"changelog.html\",\"games.html\",\"index.html\",\"newtab.html\",\"puter-frame.html\",\"settings.html\"],\"boot\":[\"index.html\",\"paroxysm.css\",\"paroxysm-settings.js\",\"paroxysm-suggest.js\",\"paroxysm.config.js\",\"paroxysm-cloak.js\",\"paroxysm-outer.js\",\"scramjet/scramjet.js\",\"scramjet/scramjet.wasm\",\"controller/controller.api.js\",\"controller/controller.inject.js\",\"paroxysm-adapter.js\",\"epoxy/index.js\",\"paroxysm-transport.js\",\"newtab.html\",\"newtab-bg.js\",\"paroxysm-rise.js\",\"fonts/inter-latin-wght-normal.woff2\",\"assets/paroxysm/paroxysm_darkmode_icon.png\",\"assets/paroxysm/paroxysm_lightmode_icon.png\",\"assets/paroxysm/paroxysm_darkmode_logo.png\",\"assets/paroxysm/paroxysm_lightmode_logo.png\",\"controller/controller.sw.js\",\"sw-glue.js\"],\"warm\":[\"assets/paroxysm/paroxysm_darkmode_favicon.ico\",\"assets/paroxysm/paroxysm_lightmode_favicon.ico\",\"assets/wallpapers/thumbs/canyon.webp\",\"assets/wallpapers/thumbs/el-capitan.webp\",\"assets/wallpapers/thumbs/forest.webp\",\"assets/wallpapers/thumbs/highlands.webp\",\"assets/wallpapers/thumbs/iceland.webp\",\"assets/wallpapers/thumbs/mountain-valley.webp\",\"assistant.html\",\"changelog.html\",\"controller/controller-external.mjs\",\"fonts/inter-cyrillic-ext-wght-normal.woff2\",\"fonts/inter-cyrillic-wght-normal.woff2\",\"fonts/inter-greek-wght-normal.woff2\",\"games.html\",\"licenses/inter-OFL.txt\",\"licenses/lucide-ISC.txt\",\"licenses/react-bits-MIT-CommonsClause.txt\",\"paroxysm-ai-settings.js\",\"paroxysm-ai.js\",\"paroxysm-changelog.js\",\"puter-frame.html\",\"settings.html\"],\"files\":{\"assets/paroxysm/paroxysm_darkmode_favicon.ico\":[\"yzP2OkSWk7M+LyRD6NpLteR1IhJ1coHbfYf8nkp0PCo=\",4286],\"assets/paroxysm/paroxysm_darkmode_icon.png\":[\"JQcC8XyTsegB7Rd8iA1UrA2G26DSr8/JLZVWnUUhE2s=\",10626],\"assets/paroxysm/paroxysm_darkmode_logo.png\":[\"Y6wFeHz1rf9F9BchYRID5K6C7CJ6JRF4CwAoyw8ZWC4=\",29483],\"assets/paroxysm/paroxysm_lightmode_favicon.ico\":[\"kUz8g2ZzxTtq8flJhNSpat187f3htWsLg8m9gebXpBQ=\",4286],\"assets/paroxysm/paroxysm_lightmode_icon.png\":[\"Ph2Cp7bAXWzgJ/o5cUwo6RCqrxfOdfMdZryXfdhlf0Q=\",10626],\"assets/paroxysm/paroxysm_lightmode_logo.png\":[\"fnAdBet85Gyn4ajM7qR2pdDTp+izTC92j9eF49lESiU=\",29483],\"assets/wallpapers/canyon.jpg\":[\"n24fDAsXm6iW7MoFoEwEXQHdfPtBGYEnNspZC2ndMQM=\",626583],\"assets/wallpapers/el-capitan.jpg\":[\"TmDWUS0eeoW+1CuqgjnLZfVvu2mTVfYoqqDUCx2hHSc=\",957106],\"assets/wallpapers/forest.jpg\":[\"g7VslJDhBf5fE97wVNG3HapduH/CZrQufPOAjRtrdN4=\",752926],\"assets/wallpapers/highlands.jpg\":[\"F0Cin2jpCMAABkaMro5X6OQ1srS64Fq9F3qrhBya4ZY=\",964521],\"assets/wallpapers/iceland.jpg\":[\"ERpm92V4datZ5hMK03gkHzXTssqcsR15jVLb6Mokw+4=\",358760],\"assets/wallpapers/mountain-valley.jpg\":[\"GJRgrQrOfitk2GsrNvFPC9W/Eu42aZ4Edmn7Sy/4/+o=\",873547],\"assets/wallpapers/thumbs/canyon.webp\":[\"XVcnSzeujnXdR5r5bUqjo6Mz5//NECjkh0J0sFFn664=\",19430],\"assets/wallpapers/thumbs/el-capitan.webp\":[\"5CpT+kEg7zvIz+aQ1Or3yL7tWHlZeDNszFdpAc5N1Nc=\",35106],\"assets/wallpapers/thumbs/forest.webp\":[\"TfyZ+Y2C2nP6SQsUKTe+zskWHUujllINr+wiDslCyVg=\",25454],\"assets/wallpapers/thumbs/highlands.webp\":[\"nJgObyAQX+Jav4m9FCVwWx5faGYK1jRl0LvsEusA1PU=\",45790],\"assets/wallpapers/thumbs/iceland.webp\":[\"HMIjWloqJ+7/egLn3ky087VJmU4/bpCQSvreGU/YFZk=\",9086],\"assets/wallpapers/thumbs/mountain-valley.webp\":[\"XM6KJH6Ah71aJjXng7tZmnODXIuffo4yFOos6/HNNHA=\",39278],\"assistant.html\":[\"+OvQxqqROUL8D1zLMnxQWiY1sx0aLmUCrL9OiFR4ipQ=\",51825],\"changelog.html\":[\"boZY8Y7lFqbC3MA7wB5jvZLL/cqNnjp7QVY3fkvG04c=\",7405],\"controller/controller-external.mjs\":[\"l5VqGxdKDBNDhibOEduqedzbIQUVqMq8/66l8/KD088=\",294],\"controller/controller.api.js\":[\"e1Fzmc1t8g722Aia20xyywjlOJTjTWo5rq0JNWNHjqQ=\",25802],\"controller/controller.api.js.map\":[\"MoVT0LftTPgZbnHmSzzSRKCHhevxrIeJBYGF7VCBbtQ=\",103348],\"controller/controller.inject.js\":[\"jMifziAMIMefXj+5YIVV/MngwvU+zK15zJeFW0KWqx8=\",6421],\"controller/controller.inject.js.map\":[\"85yzT6ZBnVnKEgjD4JSI4C+tmg/tF8ZPLf36AqKAg7E=\",24454],\"controller/controller.sw.js\":[\"gFMJclmT0xqOVAwgxXXcwXaobn/fxrnWnM9O6PlMc20=\",4576],\"controller/controller.sw.js.map\":[\"qNG5KvVjfkIJldhmChGeoLecjl3CybkRGD6I2wEj1uM=\",18693],\"epoxy/index.js\":[\"pDbjyy/sXjT8144GiffCmzH7LgjMktTwLnamIeZX+is=\",1718763],\"fonts/inter-cyrillic-ext-wght-normal.woff2\":[\"yhVwYzOaxK1BjyFPOr/tEZsHmKtNN3OGzlyeWnpDXr0=\",25960],\"fonts/inter-cyrillic-wght-normal.woff2\":[\"cdXuk8wenx1SCjqLZkVt4Yx4edjfCdV/zS6v91/vAHU=\",18748],\"fonts/inter-greek-wght-normal.woff2\":[\"G+NEjikvvwX/4Xb+HkPxNQE9ULHn0yStGlWPYj07tvY=\",18996],\"fonts/inter-latin-wght-normal.woff2\":[\"MQDndehhbNJhG+7PojpCY9cDdYZ4m0PwNSNqLm+9TGI=\",48256],\"games.html\":[\"BmoHyjDfNQhoPQYRVTUfTmCaupYq1kjGnOAUI5AZPzY=\",39279],\"index.html\":[\"fI9scrczwyhlJBds0TcF4NzduEIAby2apyWAqM5n/aI=\",91473],\"licenses/inter-OFL.txt\":[\"Owpfyj0XlCzeiJBpiJ3tu70HXptZmWjIKpX02UTps0U=\",4477],\"licenses/lucide-ISC.txt\":[\"tJUEe9k6mwaRNREHb1BNq6F9W76z4GUPO7U6QiAynFc=\",3208],\"licenses/react-bits-MIT-CommonsClause.txt\":[\"S90fpZprfVlUvDshPbw05FXGNalLvOz5KTVTeX0PrQI=\",2060],\"newtab-bg.js\":[\"Qp0TB5GpOnGmDsTSZRs7pzlFZ+duU5BU5QG+qnzGR+0=\",10867],\"newtab.html\":[\"b5YnptUfsZnunbdjuJsmrMnKeXokGaCm9wvhJb6lu58=\",16214],\"paroxysm-adapter.js\":[\"MRreiDybAg0zKv0winZIzHHIdQroHS2Mgs9ZBxDMCFM=\",4168],\"paroxysm-ai-settings.js\":[\"lJVpY07lSvm9bifFKTURmUmBA5INxaZ8Ob12HLV/U68=\",13367],\"paroxysm-ai.js\":[\"n0tJ/wtPktE22pr5AA9AnLMLlAUcYqMHASCfYdJpAaI=\",58943],\"paroxysm-changelog.js\":[\"L3PDaejV1qs7UHfP+i8wMp9YB6abTKwJvUVnBM5r1kc=\",2770],\"paroxysm-cloak.js\":[\"7sOZlEn3dho+06GxuLbApPHwjbvR7ilAMPGaT++ZHhs=\",6527],\"paroxysm-outer.js\":[\"/5OLAS/ejbHXt5Xix7sgK6irA0Hpzm61YkosHGcUxmc=\",807],\"paroxysm-rise.js\":[\"QxYTOdtT0lyQnYypF28RrJZ8YwhTNyP7KY/7AQk54bE=\",1720],\"paroxysm-settings.js\":[\"miMORlHtVfqZJZAno+XfEFNza1GRFCyhya8mW7bclRg=\",13552],\"paroxysm-suggest.js\":[\"PTmp2KwqvLtHovlaOpXiVwZxW1gygb5fMBRTGzHKTtE=\",5470],\"paroxysm-transport.js\":[\"Weulregqi7dQeH0taC2lvm4cvcrG84zpvB9ylKpIg+4=\",3350],\"paroxysm.config.js\":[\"JNSN0ToysrmcFC2J+JW9U6oXRr0aPxOxBp2i4czJIsY=\",5657],\"paroxysm.css\":[\"feaksO3Eyqc+jRiRhqYUvMmm55m00Yqyyd0q5tQniQE=\",51512],\"puter-frame.html\":[\"bmNxioDApeLDZdYxKp+EJuzA00tP9fNjr1TLragTKc0=\",8463],\"scramjet/scramjet.js\":[\"XE18KyrHeO44IWI87Jp5CQkfpTcyfG9v0SMSUks9OLc=\",227493],\"scramjet/scramjet.wasm\":[\"7r/ax0Nej0k5yRCeODT7fzpn58N4D0aj/2H3po3cAc0=\",583429],\"settings.html\":[\"iIlyn7padYP6YuF/kd6xRvstFpVGBnFCnNURlwqJyfo=\",36234],\"sw-glue.js\":[\"MmvxU5E8qEIN33Bnq5B3THHF4QsHTs5KGggu2gTj7Po=\",227]}}"
  }
 }
