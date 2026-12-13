@@ -30,7 +30,7 @@
         { name: "Paroxysm", hex: "#ae72df" },
         { name: "Glacier", hex: "#7ccbef" },
         { name: "Sunset", hex: "#f59a5b" },
-        { name: "Forest", hex: "#4fb580" },
+        { name: "Jade", hex: "#4fb580" },
         { name: "Ember", hex: "#f2643a" },
         { name: "Rose", hex: "#ec6c9a" },
         { name: "Ocean", hex: "#4a8fe0" },
