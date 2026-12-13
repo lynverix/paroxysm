@@ -88,7 +88,7 @@ The service worker (`loader-sw.js`) only serves files whose SHA-256 matches the 
 | `index.svg` | The launcher. Opened from disk, it races its servers and embeds the winner in a full-window frame. On the server, it installs `loader-sw.js` and opens the app. A full-page redirect (`?ld=0`) is only the fallback when the frame can't run a service worker |
 | `index.html`, `newtab.html`, `settings.html`, `paroxysm.css` | The browser shell, the Home page, Settings and the shared styles |
 | `games.html`, `assistant.html`, `changelog.html` | The Games, AI and Changelog pages |
-| `paroxysm-changelog.js` | The changelog, newest first. Each version gets one entry: version, date, a short summary and `[kind, text]` changes (`added`, `improved`, `fixed`, `removed`). Keep `version` in `paroxysm.config.js` equal to the newest entry |
+| `paroxysm-changelog.js` | The changelog, newest first. Each version gets one entry: version, date, a short summary, an optional `tag` shown next to the version (such as `Prerelease`) and `[kind, text]` changes (`added`, `improved`, `fixed`, `removed`). Keep `version` in `paroxysm.config.js` equal to the newest entry |
 | `paroxysm-ai.js`, `paroxysm-ai-settings.js`, `puter-frame.html` | The AI engine (providers, usage, chat storage, markdown and maths), its settings cards, and the sandboxed frame that runs Puter.js |
 | `paroxysm.config.js` | The encoded wisp server list, the version and the credit lines in Settings > About |
 | `paroxysm-settings.js`, `paroxysm-cloak.js`, `paroxysm-rise.js`, `newtab-bg.js` | Settings storage, cloaking, the entrance animation and the Home background (Color Bends with Three.js from a CDN; its `PROPS` block holds the colours and speed) |

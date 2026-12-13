@@ -91,7 +91,7 @@
                 head.append(el("h2", "cl-version", "v" + entry.version));
                 const [month, full] = when(entry.date);
                 if (month) { const t = el("time", "cl-date", month); t.dateTime = entry.date; t.title = full; head.append(t); }
-                if (i === 0) head.append(el("span", "cl-tag", "Latest"));
+                if (entry.tag) head.append(el("span", "cl-tag", entry.tag));
                 li.append(dot, head);
                 if (entry.summary) { const p = el("p", "cl-summary", entry.summary); p.dataset.rise = ""; li.append(p); }
                 const ul = el("ul", "cl-changes");
