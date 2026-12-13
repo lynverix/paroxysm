@@ -11,6 +11,7 @@ window.PAROXYSM_CHANGELOG = [
             ["added", "a blur wallpaper switch and a strength slider in settings > appearance"],
             ["added", "photo credits for each wallpaper in the corner of home"],
             ["added", "a short tutorial after the welcome popup that shows you around; replay it from settings > about"],
+            ["added", "search suggestions as you type in the address bar and on home, along with your matching pages, tabs and bookmarks"],
             ["improved", "with a wallpaper set, light or dark follows the picture, and each wallpaper's color shows by name in the accent list"],
             ["improved", "duckduckgo is the default search engine"],
             ["improved", "the forest accent color is now called jade"]
