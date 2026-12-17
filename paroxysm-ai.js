@@ -1,63 +1,52 @@
 // AI engine for assistant.html (window.paroxysmAI)
-// answer source order: own key then shared key then Quick (Puter only when picked)
+// keyless: every model goes through our Cloudflare Worker, which holds the API keys on the edge; always via the proxy
 (() => {
     "use strict";
 
-    const CFG = () => window.PAROXYSM_CONFIG ?? {};
-    const LS = { settings: "paroxysm:ai", keys: "paroxysm:ai-keys", usage: "paroxysm:ai-usage", dev: "paroxysm:ai-dev", puter: "paroxysm:ai-puter" };
+    const LS = { settings: "paroxysm:ai", usage: "paroxysm:ai-usage" };
     const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? { ...d, ...v } : { ...d }; } catch { return { ...d }; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-    const DEFAULTS = { cap: 30, viaProxy: false, model: "", instructions: "" };
-    const settings = { get: () => read(LS.settings, DEFAULTS), set: p => write(LS.settings, { ...settings.get(), ...p }) };
-    const keys = { get: () => read(LS.keys, { gemini: "", deepseek: "" }), set: p => write(LS.keys, { ...keys.get(), ...p }) };
+    const CAP = 100; // hard daily message limit; shared free service
+    const DEFAULTS = { model: "", instructions: "" };
+    const settings = { get: () => ({ ...read(LS.settings, DEFAULTS), cap: CAP }), set: p => { const { cap, ...rest } = p; write(LS.settings, { ...read(LS.settings, DEFAULTS), ...rest }); } };
 
-    const PROVIDERS = {
-        gemini: { label: "Google Gemini", keyUrl: "https://aistudio.google.com/apikey", base: "https://generativelanguage.googleapis.com" },
-        deepseek: { label: "DeepSeek", keyUrl: "https://platform.deepseek.com/api_keys", base: "https://api.deepseek.com" },
-        puter: { label: "Puter" },
-        quick: { label: "Quick", base: "https://text.pollinations.ai" }
-    };
-    // test hook: localStorage "paroxysm:ai-dev" points a provider elsewhere
-    const baseOf = p => String(read(LS.dev, {})[p] || PROVIDERS[p].base).replace(/\/$/, "");
+    // SET THIS to your deployed worker, e.g. https://paroxysm-ai.yourname.workers.dev (see worker/README.md)
+    const WORKER_URL = "https://paroxysm-ai.fsysrblx.workers.dev";
+    const base = WORKER_URL.replace(/\/$/, "");
+    const chatUrl = () => base + "/v1/chat/completions";
+    const modelsUrl = () => base + "/v1/models";
+    const PROVIDER_LABELS = { cloudflare: "Cloudflare", groq: "Groq", openrouter: "OpenRouter", gemini: "Google" };
 
-    // shared: may use shared key. thinks: returns thinking summary
-    const MODELS = [
-        { id: "gemma-4-31b-it", provider: "gemini", name: "Gemma 4 31B", note: "Free and fast, sees images", vision: true, shared: true },
-        { id: "gemini-3.5-flash-lite", provider: "gemini", name: "Gemini 3.5 Flash-Lite", note: "Quick answers, sees images", vision: true, thinks: true },
-        { id: "gemini-3.8-flash", provider: "gemini", name: "Gemini 3.8 Flash", note: "Best answers, sees images", vision: true, thinks: true },
-        { id: "deepseek-flash", provider: "deepseek", name: "DeepSeek V4.1 Flash", note: "Thinks before answering, sees images", vision: true, thinks: true },
-        // via Puter: id is ours; puter is Puter's model id
-        { id: "puter:gemma-4-31b-it", puter: "gemma-4-31b-it", provider: "puter", name: "Gemma 4 31B (Puter)", note: "Open model, sees images", vision: true },
-        { id: "puter:gpt-5.4-nano", puter: "gpt-5.4-nano", provider: "puter", name: "GPT-5.4 nano (Puter)", note: "Fast, sees images", vision: true },
-        { id: "puter:deepseek-v4.1-flash", puter: "deepseek-v4.1-flash", provider: "puter", name: "DeepSeek V4.1 Flash (Puter)", note: "Thinks, sees images", vision: true },
-        { id: "puter:gemini-3.8-flash", puter: "gemini-3.8-flash", provider: "puter", name: "Gemini 3.8 Flash (Puter)", note: "Sees images", vision: true },
-        { id: "puter:gpt-5.5", puter: "gpt-5.5", provider: "puter", name: "GPT-5.5 (Puter)", note: "Most capable, sees images", vision: true },
-        { id: "openai-fast", provider: "quick", name: "Quick (GPT-OSS 20B)", note: "No key needed, text only", vision: false, thinks: true }
+    // shown until /v1/models loads, and the fallback if it fails; ids and provider match the worker
+    const CURATED = [
+        { id: "groq-gpt-oss-120b", name: "GPT-OSS 120B (Groq)", provider: "groq", vision: false, thinks: true },
+        { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", provider: "gemini", vision: true, thinks: true },
+        { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", provider: "gemini", vision: true, thinks: true },
+        { id: "cf-llama-3.3-70b", name: "Llama 3.3 70B (Cloudflare)", provider: "cloudflare", vision: false, thinks: false },
+        { id: "or-glm-5.3", name: "GLM 5.3 (OpenRouter)", provider: "openrouter", vision: false, thinks: true },
+        { id: "groq-qwen-3.8-27b", name: "Qwen 3.8 27B (Groq)", provider: "groq", vision: false, thinks: true }
     ];
+    const MODELS = CURATED.map(m => ({ ...m }));
     const modelById = id => MODELS.find(m => m.id === id);
 
-    const SHARED_DOWN = "paroxysm:ai-shared-down";
-    const sharedDown = () => { try { return Date.now() - Number(sessionStorage.getItem(SHARED_DOWN) || 0) < 3600e3; } catch { return false; } };
-    const markSharedDown = () => { try { sessionStorage.setItem(SHARED_DOWN, String(Date.now())); } catch {} };
+    const modelListeners = new Set();
+    const onModels = cb => { modelListeners.add(cb); return () => modelListeners.delete(cb); };
 
-    // { kind: "own" | "shared" | "quick", key } or null when key is missing
-    function resolve(model) {
-        if (model.provider === "quick") return { kind: "quick", key: "" };
-        if (model.provider === "puter") { const t = puterAuth.token(); return t ? { kind: "puter", key: t } : null; }
-        const own = (keys.get()[model.provider] || "").trim();
-        if (own) return { kind: "own", key: own };
-        const shared = String(CFG().aiKey || "").trim();
-        if (model.provider === "gemini" && model.shared && shared && !sharedDown()) return { kind: "shared", key: shared };
-        return null;
-    }
+    // every model is keyless; resolve stays so the UI can treat all models as available
+    const resolve = model => model ? { kind: "worker", key: "" } : null;
     function defaultModelId() {
-        const wanted = modelById(settings.get().model);
-        if (wanted && resolve(wanted)) return wanted.id;
-        return (MODELS.find(m => resolve(m)) ?? MODELS.at(-1)).id;
+        return (modelById(settings.get().model) ?? MODELS[0]).id;
     }
 
-    // usage: local counter that resets with Gemini's daily quota (midnight Pacific)
+    const bridge = () => { try { return (window.parent !== window ? window.parent.paroxysm : window.paroxysm) || null; } catch { return null; } };
+    async function proxyFetch(url, init) {
+        const b = bridge();
+        if (!b?.fetch) throw new AIError("network", "The proxy isn't connected yet. Wait a moment and try again.");
+        return b.fetch(url, init);
+    }
+
+    // usage: local counter that resets at midnight Pacific
     const dayKey = t => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(t);
     function nextReset(now = Date.now()) {
         const k = dayKey(now);
@@ -67,18 +56,17 @@
     }
     const usage = {
         get() {
-            const u = read(LS.usage, { day: "", capped: 0, own: 0, chars: 0, images: 0 });
+            const u = read(LS.usage, { day: "", capped: 0, chars: 0, images: 0 });
             const day = dayKey(Date.now());
-            return u.day === day ? u : { day, capped: 0, own: 0, chars: 0, images: 0 };
+            return u.day === day ? u : { day, capped: 0, chars: 0, images: 0 };
         },
-        add(kind, chars, images) {
+        add(chars, images) {
             const u = usage.get();
-            if (kind === "own" || kind === "puter") u.own++; else u.capped++;
-            u.chars += chars; u.images += images;
+            u.capped++; u.chars += chars; u.images += images;
             write(LS.usage, u);
         }
     };
-    const capLeft = () => Math.max(0, settings.get().cap - usage.get().capped);
+    const capLeft = () => Math.max(0, CAP - usage.get().capped);
 
     // error kinds: quota key balance cap blocked network server bad
     class AIError extends Error { constructor(kind, message, status) { super(message); this.kind = kind; this.status = status; } }
@@ -92,18 +80,11 @@
         return new AIError(status >= 500 ? "server" : "bad", msg, status);
     }
 
-    async function post(url, headers, body, { viaProxy, signal }) {
-        const init = { method: "POST", headers, body: JSON.stringify(body), signal };
+    // worker calls always go through the proxy bridge (CORS, and it works when workers.dev is blocked)
+    async function post(url, headers, body, { signal }) {
         let res;
         try {
-            if (viaProxy) {
-                let bridge = null;
-                try { bridge = window.parent !== window ? window.parent.paroxysm : window.paroxysm; } catch {}
-                if (!bridge?.fetch) throw new AIError("network", "The proxy isn't available on this page.");
-                res = await bridge.fetch(url, init);
-            } else {
-                res = await fetch(url, init);
-            }
+            res = await proxyFetch(url, { method: "POST", headers, body: JSON.stringify(body), signal });
         } catch (e) {
             if (e.name === "AbortError" || e instanceof AIError) throw e;
             throw new AIError("network", e.message || "Network error");
@@ -160,53 +141,7 @@
         return t || " ";
     };
 
-    async function geminiCall(ctx) {
-        const { model, key, history, system, on } = ctx;
-        const gemma = model.id.startsWith("gemma");
-        const url = `${baseOf("gemini")}/v1beta/models/${model.id}:streamGenerateContent?alt=sse`;
-        const build = minimal => {
-            const contents = history.map(m => {
-                const parts = [{ text: textOf(m, model) }];
-                if (model.vision) m.images.forEach(i => parts.push({ inlineData: { mimeType: i.mime, data: i.data } }));
-                return { role: m.role === "assistant" ? "model" : "user", parts };
-            });
-            const body = { contents };
-            if (system) {
-                if (gemma || minimal) contents[0].parts[0].text = system + "\n\n" + contents[0].parts[0].text; // some models take no system instruction
-                else body.systemInstruction = { parts: [{ text: system }] };
-            }
-            if (model.thinks && !gemma && !minimal) body.generationConfig = { thinkingConfig: { includeThoughts: true } };
-            return body;
-        };
-        let res;
-        for (const minimal of gemma ? [false] : [false, true]) {
-            try {
-                res = await post(url, { "Content-Type": "application/json", "x-goog-api-key": key }, build(minimal), ctx);
-                break;
-            } catch (e) {
-                if (!minimal && !gemma && e.status === 400 && /think|system|instruction|developer|unknown name|payload/i.test(e.message)) continue;
-                throw e;
-            }
-        }
-        on.started();
-        let finish = "", got = false;
-        for await (const data of sse(res, ctx.signal)) {
-            let j;
-            try { j = JSON.parse(data); } catch { continue; }
-            if (j.error) throw httpError(j.error.code ?? 500, JSON.stringify(j));
-            if (j.promptFeedback?.blockReason) throw new AIError("blocked", "Google blocked this request (" + j.promptFeedback.blockReason + ").");
-            const cand = j.candidates?.[0];
-            for (const part of cand?.content?.parts ?? []) {
-                if (!part.text) continue;
-                got = true;
-                part.thought ? on.thought(part.text) : on.text(part.text);
-            }
-            if (cand?.finishReason && cand.finishReason !== "STOP" && cand.finishReason !== "MAX_TOKENS") finish = cand.finishReason;
-        }
-        if (finish && !got) throw new AIError("blocked", "The answer was stopped (" + finish + ").");
-    }
-
-    // DeepSeek and Quick use OpenAI chat format
+    // OpenAI-compatible chat completions (the worker always answers in this format)
     async function openaiCall(ctx, url, headers) {
         const { model, history, system, on } = ctx;
         const messages = [];
@@ -218,7 +153,8 @@
                 messages.push({ role: m.role, content: textOf(m, model) });
             }
         }
-        const res = await post(url, headers, { model: model.id, messages, stream: true }, ctx);
+        const res = await post(url, headers, { model: ctx.sendModel || model.id, messages, stream: true }, ctx);
+        ctx.onUsed?.(res.headers.get("X-Model-Used"));
         on.started();
         if ((res.headers.get("content-type") || "").includes("application/json")) { // server ignored stream:true
             const j = await res.json();
@@ -240,175 +176,35 @@
         }
     }
 
-    const callers = {
-        gemini: ctx => geminiCall(ctx),
-        deepseek: ctx => openaiCall(ctx, baseOf("deepseek") + "/chat/completions", { "Content-Type": "application/json", Authorization: "Bearer " + ctx.key }),
-        quick: ctx => openaiCall(ctx, baseOf("quick") + "/openai", { "Content-Type": "application/json" }),
-        puter: ctx => puterCall(ctx)
-    };
-
-    // Puter sign-in runs here (popup); Puter.js runs sandboxed in puter-frame.html
-    const puterAuth = {
-        get: () => read(LS.puter, { token: "", user: "" }),
-        token: () => String(puterAuth.get().token || ""),
-        set: p => write(LS.puter, { ...puterAuth.get(), ...p })
-    };
-    const puterCfg = () => { const d = read(LS.dev, {}); return { gui: String(d.puterGui || "https://puter.com").replace(/\/$/, ""), frame: String(d.puterFrame || "puter-frame.html") }; };
-
-    let puterF = null, puterSeq = 0;
-    const puterWaiters = new Map(), puterXhrs = new Map();
-    const puterProxy = () => !!settings.get().viaProxy; // also covers Puter (not sign-in window)
-
-    // frame XHR forwarded through wisp transport; https puter.com hosts only; only while setting is on
-    async function puterForward(el, m) {
-        const reply = (r, transfer = []) => { try { el.contentWindow.postMessage({ ...r, fid: m.fid }, "*", transfer); } catch {} };
-        const ctrl = new AbortController();
-        puterXhrs.set(m.fid, ctrl);
+    // refresh the model list from the worker's /v1/models; the curated list stays if the fetch fails
+    async function loadModels() {
+        let data;
         try {
-            let url;
-            try { url = new URL(String(m.url)); } catch { throw new Error("Bad address."); }
-            if (!puterProxy()) throw new Error("Proxy mode is off.");
-            if (url.protocol !== "https:" || !/(^|\.)puter\.com$/i.test(url.hostname)) throw new Error("Only puter.com is allowed here.");
-            let bridge = null;
-            try { bridge = window.parent !== window ? window.parent.paroxysm : window.paroxysm; } catch {}
-            if (!bridge?.fetch) throw new Error("The proxy isn't available on this page.");
-            const headers = (Array.isArray(m.headers) ? m.headers : []).filter(h => Array.isArray(h) && typeof h[0] === "string" && typeof h[1] === "string" && !/^(host|connection|content-length)$/i.test(h[0]));
-            const body = typeof m.body === "string" ? m.body : m.body instanceof ArrayBuffer ? new Uint8Array(m.body) : undefined;
-            const res = await bridge.fetch(url.href, { method: /^[A-Z]{3,7}$/.test(m.method) ? m.method : "GET", headers, body, signal: ctrl.signal });
-            reply({ t: "xhr-head", status: res.status, statusText: res.statusText, headers: [...res.headers], url: url.href });
-            const reader = res.body?.getReader();
-            while (reader) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                const copy = value.slice().buffer;
-                reply({ t: "xhr-chunk", data: copy }, [copy]);
-            }
-            reply({ t: "xhr-end" });
-        } catch (e) {
-            if (!ctrl.signal.aborted) { console.warn("[paroxysm] Puter request through the proxy failed:", e?.message || e); reply({ t: "xhr-err" }); }
-        } finally { puterXhrs.delete(m.fid); }
-    }
-    function puterFrame() {
-        if (puterF) return puterF.ready;
-        const el = document.createElement("iframe");
-        el.setAttribute("sandbox", "allow-scripts");
-        el.setAttribute("aria-hidden", "true");
-        el.tabIndex = -1;
-        el.title = "Puter";
-        el.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden;pointer-events:none";
-        const ready = new Promise((resolve, reject) => {
-            const timer = setTimeout(() => fail("Puter.js didn't start in time. If your network blocks cdn.jsdelivr.net or puter.com, Puter can't be used here."), 30000);
-            const fail = text => { clearTimeout(timer); removeEventListener("message", onMsg); el.remove(); puterF = null; reject(new AIError("network", text)); };
-            const onMsg = e => {
-                const m = e.data;
-                if (e.source !== el.contentWindow || !m || typeof m !== "object") return;
-                if (m.t === "ready") { clearTimeout(timer); resolve(el); el.contentWindow.postMessage({ t: "proxy", on: puterProxy() }, "*"); const t = puterAuth.token(); if (t) el.contentWindow.postMessage({ t: "token", token: t }, "*"); }
-                else if (m.t === "xhr") puterForward(el, m);
-                else if (m.t === "xhr-abort") puterXhrs.get(m.fid)?.abort();
-                else if (m.t === "fatal") fail("Puter.js couldn't be loaded (" + (m.message || "unknown error") + ").");
-                else if (m.id != null) puterWaiters.get(m.id)?.(m);
+            const r = await proxyFetch(modelsUrl(), { method: "GET" });
+            if (!r.ok) return;
+            data = await r.json();
+        } catch { return; }
+        const list = (data?.data || []).filter(m => m && m.id);
+        if (!list.length) return;
+        const next = list.map(m => {
+            const cur = CURATED.find(c => c.id === m.id);
+            return {
+                id: m.id,
+                name: m.name || cur?.name || m.id,
+                provider: m.provider || cur?.provider,
+                vision: m.vision ?? cur?.vision ?? false,
+                thinks: cur?.thinks ?? /gpt-oss|gemini/.test(m.id)
             };
-            addEventListener("message", onMsg);
-            el.src = puterCfg().frame;
-            document.body.append(el);
         });
-        ready.catch(() => {});
-        puterF = { el, ready };
-        return ready;
+        MODELS.length = 0;
+        MODELS.push(...next);
+        modelListeners.forEach(fn => { try { fn(MODELS); } catch (e) { console.error(e); } });
     }
-
-    function puterError({ message, code, status }) {
-        const msg = String(message || "Puter returned an error."), tag = `${code || ""} ${msg}`;
-        let e;
-        if (status === 401 || /token_auth|signin_required|unauthori[sz]ed/i.test(tag)) e = new AIError("key", "Your Puter sign-in isn't valid any more. Sign in again in AI settings.", 401);
-        else if (status === 402 || /insufficient|allowance|credit|funds|usage.?limit/i.test(tag)) e = new AIError("balance", `Your Puter allowance is used up for now. It renews every month, or you can add credit at puter.com. (${msg})`, 402);
-        else if (status === 429 || /rate.?limit|too many/i.test(tag)) e = new AIError("quota", `Puter is limiting requests right now (${msg}). Try again in a moment.`, 429);
-        else e = new AIError(status >= 500 ? "server" : "bad", msg, status);
-        e.provider = "puter";
-        return e;
-    }
-
-    // sends request to frame; on() sees replies with this id; resolves on done/answer; rejects on error
-    async function puterAsk(msg, { signal, on } = {}) {
-        const el = await puterFrame();
-        const id = "p" + (++puterSeq);
-        return new Promise((resolve, reject) => {
-            const end = (fn, v) => { puterWaiters.delete(id); signal?.removeEventListener("abort", onAbort); fn(v); };
-            const onAbort = () => { try { el.contentWindow.postMessage({ t: "abort", id }, "*"); } catch {} end(reject, new DOMException("Aborted", "AbortError")); };
-            puterWaiters.set(id, m => {
-                if (m.t === "error") end(reject, puterError(m));
-                else if (m.t === "done" || m.t === "account") end(resolve, m);
-                else on?.(m);
-            });
-            if (signal?.aborted) return onAbort();
-            signal?.addEventListener("abort", onAbort);
-            el.contentWindow.postMessage({ t: "proxy", on: puterProxy() }, "*");
-            el.contentWindow.postMessage({ ...msg, id }, "*");
-        });
-    }
-
-    async function puterCall(ctx) {
-        const { model, history, system, on, signal } = ctx;
-        const messages = [];
-        if (system) messages.push({ role: "system", content: system });
-        for (const m of history) {
-            if (m.role === "user" && model.vision && m.images.length)
-                messages.push({ role: "user", content: [{ type: "text", text: textOf(m, model) }, ...m.images.map(i => ({ type: "image_url", image_url: { url: `data:${i.mime};base64,${i.data}` } }))] });
-            else messages.push({ role: m.role, content: textOf(m, model) });
-        }
-        await puterAsk({ t: "chat", model: model.puter, messages }, { signal, on: m => {
-            if (m.t === "started") on.started();
-            else if (m.t === "text") on.text(m.text);
-            else if (m.t === "thought") on.thought(m.text);
-        } });
-    }
-
-    // opens Puter sign-in popup; call straight from a click or browser blocks it
-    function puterPopup() {
-        const id = crypto.randomUUID(), gui = puterCfg().gui;
-        const w = 600, h = 700;
-        const popup = window.open(`${gui}/action/sign-in?embedded_in_popup=true&msg_id=${id}`, "paroxysm-puter-sign-in",
-            `width=${w},height=${h},left=${Math.round((screen.width - w) / 2)},top=${Math.round((screen.height - h) / 2)}`);
-        return new Promise((resolve, reject) => {
-            if (!popup) { reject(new AIError("bad", "The browser blocked the Puter sign-in window. Allow pop-ups for this page and try again.")); return; }
-            let done = false;
-            const end = (fn, v) => { if (done) return; done = true; clearInterval(poll); removeEventListener("message", onMsg); fn(v); };
-            const onMsg = e => {
-                const m = e.data;
-                if (e.origin !== new URL(gui).origin || e.source !== popup || m?.msg !== "puter.token" || String(m.msg_id) !== id) return;
-                if (m.success && typeof m.token === "string" && m.token && m.token.length < 4096) end(resolve, m.token);
-                else end(reject, new AIError("bad", "Puter didn't sign you in."));
-            };
-            const poll = setInterval(() => { if (popup.closed) end(reject, new AIError("bad", "The sign-in window was closed before you finished.")); }, 500);
-            addEventListener("message", onMsg);
-        });
-    }
-
-    const puter = {
-        signedIn: () => !!puterAuth.token(),
-        user: () => String(puterAuth.get().user || ""),
-        // sign in then verify token with Puter; invalid token is dropped
-        async connect() {
-            const token = await puterPopup();
-            puterAuth.set({ token, user: "" });
-            try {
-                const el = await puterFrame();
-                el.contentWindow.postMessage({ t: "proxy", on: puterProxy() }, "*");
-                el.contentWindow.postMessage({ t: "token", token }, "*");
-                const a = await puterAsk({ t: "account" });
-                puterAuth.set({ user: a.username || "" });
-                return a;
-            } catch (e) {
-                puter.disconnect();
-                throw e;
-            }
-        },
-        account: () => puterAsk({ t: "account" }),
-        disconnect() {
-            write(LS.puter, { token: "", user: "" });
-            if (puterF) { puterF.el.remove(); puterF = null; } // frame goes away with token
-        }
-    };
+    // proxy may not be ready at load; keep trying for a while
+    (function tryLoad(n) {
+        if (bridge()?.fetch) { loadModels().catch(e => console.warn("[paroxysm] AI model list unavailable:", e.message)); return; }
+        if (n > 0) setTimeout(() => tryLoad(n - 1), 2000);
+    })(12);
 
     const SYSTEM = "You are a helpful assistant inside paroxysm. Answer clearly and concisely, in the language the user writes in. Use markdown when it helps (lists, tables, fenced code blocks). If you are unsure, say so.";
     const systemPrompt = () => {
@@ -416,56 +212,29 @@
         return extra ? SYSTEM + "\n\nThe user's own instructions:\n" + extra.slice(0, 1500) : SYSTEM;
     };
 
-    // counts only once provider accepted
-    async function attempt(model, source, opts) {
+    // one request to the worker, which routes by model id and falls back to Cloudflare if a provider fails
+    async function attempt(model, opts) {
         const history = historyOf(opts.messages);
         const last = opts.messages.at(-1);
         const chars = (last?.content || "").length, images = last?.images?.length || 0;
         const t0 = performance.now();
-        let text = "", thought = "", firstText = 0, counted = false;
+        let text = "", thought = "", firstText = 0, counted = false, used = null;
+        const bump = () => { if (!counted) { counted = true; if (!opts.dry) usage.add(chars, images); } };
         const on = {
-            started: () => { if (!counted) { counted = true; if (!opts.dry) usage.add(source.kind, chars, images); } },
-            thought: s => { thought += s; opts.onThought?.(thought); },
-            text: s => { if (!text) firstText = performance.now(); text += s; opts.onText?.(text); }
+            started: () => {},
+            thought: s => { bump(); thought += s; opts.onThought?.(thought); },
+            text: s => { bump(); if (!text) firstText = performance.now(); text += s; opts.onText?.(text); }
         };
-        // Quick always uses proxy: Pollinations refuses direct requests ("Missing Turnstile token")
-        const viaProxy = settings.get().viaProxy || model.provider === "quick";
-        try {
-            await callers[model.provider]({ model, key: source.key, history, system: systemPrompt(), viaProxy, signal: opts.signal, on });
-        } catch (e) {
-            if (model.provider === "quick" && (e.kind === "balance" || e.kind === "quota"))
-                throw new AIError("quota", "Quick allows about one request every 45 seconds, shared by everyone using the same connection. Try again in a moment, or add your own key.", e.status);
-            throw e;
-        }
+        await openaiCall({ model, sendModel: model.id, history, system: systemPrompt(), signal: opts.signal, on, onUsed: v => { if (v) used = v; } }, chatUrl(), { "Content-Type": "application/json" });
         if (!text && !thought) throw new AIError("bad", "The model sent back an empty answer.");
-        return { text, thought, thoughtMs: thought ? Math.round((firstText || performance.now()) - t0) : 0, model, kind: source.kind };
+        return { text, thought, thoughtMs: thought ? Math.round((firstText || performance.now()) - t0) : 0, model, kind: "worker", used };
     }
 
-    // public entry: picks source; applies daily cap; falls back to Quick
+    // public entry: applies the daily cap, then sends the request to the worker
     async function run(opts) {
-        const model = modelById(opts.modelId) ?? MODELS.at(-1);
-        const source = resolve(model);
-        if (!source) throw new AIError("key", model.provider === "puter" ? `Sign in to Puter to use ${model.name}.` : `Add a ${PROVIDERS[model.provider].label} key to use ${model.name}.`);
-        if (source.kind !== "own" && source.kind !== "puter" && capLeft() <= 0) throw new AIError("cap", `You've used your ${settings.get().cap} requests for today.`);
-        try {
-            return await attempt(model, source, opts);
-        } catch (e) {
-            if (e.name === "AbortError" || source.kind !== "shared" || !["quota", "key", "balance"].includes(e.kind)) throw e;
-            markSharedDown();
-            const hasImages = opts.messages.some(m => m.images?.length);
-            if (hasImages) throw new AIError("quota", "The shared key is out of requests right now. Add your own Gemini key to keep sending images.");
-            const quick = MODELS.find(m => m.provider === "quick");
-            const r = await attempt(quick, { kind: "quick", key: "" }, opts);
-            r.fallbackFrom = model.name;
-            return r;
-        }
-    }
-
-    // key dialog test: uncounted
-    async function test(provider, key) {
-        const model = MODELS.find(m => m.provider === provider);
-        const r = await attempt(model, { kind: "own", key }, { messages: [{ role: "user", content: "Reply with the single word OK." }], dry: true });
-        return r.text.trim().slice(0, 40);
+        const model = modelById(opts.modelId) ?? MODELS[0];
+        if (capLeft() <= 0) throw new AIError("cap", `You've used your ${CAP} messages for today.`);
+        return attempt(model, opts);
     }
 
     async function prepareImage(file) {
@@ -960,7 +729,7 @@
     }
 
     window.paroxysmAI = {
-        MODELS, PROVIDERS, modelById, settings, keys, usage, capLeft, nextReset, resolve, defaultModelId,
-        run, test, prepareImage, store, render, titleFrom, AIError, markSharedDown, sharedDown, puter
+        MODELS, PROVIDER_LABELS, modelById, settings, usage, capLeft, nextReset, resolve, defaultModelId, onModels, CAP,
+        run, prepareImage, store, render, titleFrom, AIError
     };
 })();

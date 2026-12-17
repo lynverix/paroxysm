@@ -459,6 +459,8 @@
             const el = document.createElement("div");
             el.className = "tab" + (tab.id === activeTabId ? " active" : "");
             el.dataset.id = tab.id;
+            el.classList.add("tab-in");
+            el.addEventListener("animationend", e => { if (e.target === el) el.classList.remove("tab-in"); }, { once: true });
 
             // two icon slots: site favicon (img) or Lucide icon (svg)
             const favicon = document.createElement("img");
@@ -627,7 +629,39 @@
             const tab = tabs[idx];
             clearInterval(tab._pollInterval);
             tab.iframe.remove();
-            tab.tabEl?.remove();
+            const el = tab.tabEl;
+            // the tabs that stay close the gap one by one (FLIP slide, like paroxysm-rise)
+            const movers = tabs.filter((t, i) => i !== idx && t.tabEl).map(t => t.tabEl);
+            let flipped = false;
+            const slideRest = () => {
+                if (flipped) return;
+                flipped = true;
+                const first = movers.map(s => s.getBoundingClientRect());
+                el?.remove(); // gap collapses now; measure where everything landed
+                let k = 0;
+                movers.forEach((s, i) => {
+                    const last = s.getBoundingClientRect();
+                    const dx = first[i].left - last.left, dy = first[i].top - last.top;
+                    if (!dx && !dy) return; // tabs before the closed one don't move
+                    const delay = k++ * 45; // stagger outward from the gap
+                    s.style.transition = "none";
+                    s.style.transform = `translate(${dx}px, ${dy}px)`;
+                    void s.offsetWidth; // apply the start offset before animating back
+                    s.style.transition = `transform .42s cubic-bezier(.2, 0, 0, 1) ${delay}ms`;
+                    s.style.transform = "";
+                    s.addEventListener("transitionend", function end(ev) {
+                        if (ev.propertyName !== "transform") return;
+                        s.style.transition = ""; s.style.transform = "";
+                        s.removeEventListener("transitionend", end);
+                    });
+                });
+            };
+            if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) el?.remove();
+            else {
+                el.classList.add("tab-out"); // closing tab fades, then the rest slide in
+                el.addEventListener("animationend", slideRest, { once: true });
+                setTimeout(slideRest, 260);
+            }
             tabs.splice(idx, 1);
             if (tabs.length === 0) { createTab(); return; }
             if (activeTabId === id) switchTab(tabs[Math.min(idx, tabs.length - 1)].id);
@@ -753,7 +787,14 @@
             layoutBtn.querySelector("use").setAttribute("href", horizontal ? "#i-panel-left" : "#i-panel-top");
             layoutBtn.title = horizontal ? "Switch to sidebar tabs" : "Switch to horizontal tabs";
             layoutBtn.setAttribute("aria-label", layoutBtn.title);
-            if (save) try { localStorage.setItem(LAYOUT_KEY, horizontal ? "h" : "v"); } catch {}
+            if (save) {
+                const el = horizontal ? tabStrip : railEl;
+                el.classList.remove("layout-enter");
+                void el.offsetWidth; // restart the animation if switched twice quickly
+                el.classList.add("layout-enter");
+                el.addEventListener("animationend", ev => { if (ev.target === el) el.classList.remove("layout-enter"); }, { once: true });
+                try { localStorage.setItem(LAYOUT_KEY, horizontal ? "h" : "v"); } catch {}
+            }
         }
         layoutBtn.addEventListener("click", () => setLayout(document.body.classList.contains("layout-h") ? "v" : "h"));
         try { setLayout(localStorage.getItem(LAYOUT_KEY) === "v" ? "v" : "h", false); } catch { setLayout("h", false); }

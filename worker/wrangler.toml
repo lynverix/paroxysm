@@ -1,0 +1,13 @@
+name = "paroxysm-ai"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+# Cloudflare Workers AI, used with no external key and as the fallback
+[ai]
+binding = "AI"
+
+# Provider keys are secrets, not committed; set them with:
+#   wrangler secret put GROQ_API_KEY
+#   wrangler secret put OPENROUTER_API_KEY
+#   wrangler secret put GEMINI_API_KEY
+# any you skip just fall back to Cloudflare Workers AI (which needs no key)

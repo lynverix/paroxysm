@@ -35,7 +35,7 @@ Rather have a link than a file? [paroxysm-deploy](https://github.com/lynverix/pa
 - **Bookmarks.** Tap the bookmark icon in the address bar and the page lands on your bookmarks bar.
 - **A Home page that's yours.** A search box and shortcut tiles you can add, edit and drag around.
 - **Games.** A big library from gn-math and LuminSDK, with favorites, your recent games and a dice button for when you can't decide.
-- **An AI to talk to.** Ask questions, send pictures, get maths written out properly. The Quick model works right away with no key. If you want more, bring your own Gemini or DeepSeek key, or sign in with a Puter account.
+- **An AI to talk to.** Ask questions, send pictures, get maths written out properly. Every model is free with no key or sign-in, and paroxysm quietly switches to a backup if one is busy. Up to 100 messages a day.
 - **Cloaking.**
   - **Tab disguise** makes your tab look like Google Docs, Classroom or another site.
   - **Panic key** (backtick by default) whisks you off to a page of your choice in an instant.
@@ -51,8 +51,7 @@ Everything else lives in the menu (top right) and in Settings.
 - **Scrambled addresses.** Sites you visit don't show up as readable addresses inside paroxysm's own page addresses, only as a jumble of letters and numbers. Your address bar still shows the real address. This keeps addresses from being read at a glance; it isn't encryption.
 - **Your privacy, honestly:**
   - Tab and bookmark icons come from Google's favicon service, so Google sees which sites they're for.
-  - AI keys and your Puter sign-in are saved in your browser. Other web apps opened from downloaded files could read them, so use keys you can easily replace.
-  - Google may use prompts sent to Gemini's free tier, and Quick sends your prompts to Pollinations, a third-party service.
+  - AI prompts go to paroxysm's AI worker, which passes them to the model's provider (Cloudflare, Groq or Google). Don't send anything private.
 - **Cleaning up.** The menu can clear your bookmarks, your game saves, and the cookies of sites you visited through paroxysm.
 
 ## When something goes wrong
@@ -64,7 +63,7 @@ Everything else lives in the menu (top right) and in Settings.
 
 ## Thanks
 
-paroxysm stands on the shoulders of [Scramjet](https://github.com/MercuryWorkshop/scramjet) and the [Epoxy](https://github.com/MercuryWorkshop/epoxy-tls) transport by Mercury Workshop. It carries on from mirage, and its look takes inspiration from Fern and Refract. Games come from gn-math and LuminSDK. AI answers come from Pollinations, Google Gemini, DeepSeek and Puter. The typeface is [Inter](https://rsms.me/inter/), the icons are [Lucide](https://lucide.dev), and the Home background is Color Bends from [React Bits](https://reactbits.dev) by David Haz. Thanks also to x8rr's [scramjet-templates](https://github.com/x8rr/scramjet-templates).
+paroxysm stands on the shoulders of [Scramjet](https://github.com/MercuryWorkshop/scramjet) and the [Epoxy](https://github.com/MercuryWorkshop/epoxy-tls) transport by Mercury Workshop. It carries on from mirage, and its look takes inspiration from Fern and Refract. Games come from gn-math and LuminSDK. AI answers come through Cloudflare Workers AI, Groq and Google Gemini. The typeface is [Inter](https://rsms.me/inter/), the icons are [Lucide](https://lucide.dev), and the Home background is Color Bends from [React Bits](https://reactbits.dev) by David Haz. Thanks also to x8rr's [scramjet-templates](https://github.com/x8rr/scramjet-templates).
 
 ## For developers
 
@@ -89,8 +88,9 @@ The service worker (`loader-sw.js`) only serves files whose SHA-256 matches the 
 | `index.svg` | The launcher. Opened from disk, it races its servers and embeds the winner in a full-window frame. On the server, it installs `loader-sw.js` and opens the app. A full-page redirect (`?ld=0`) is only the fallback when the frame can't run a service worker |
 | `index.html`, `newtab.html`, `settings.html`, `paroxysm.css` | The browser shell, the Home page, Settings and the shared styles |
 | `games.html`, `assistant.html`, `changelog.html` | The Games, AI and Changelog pages |
-| `paroxysm-changelog.js` | The changelog, newest first. Each version gets one entry: version, date, a short summary, an optional `tag` shown next to the version (such as `Prerelease`) and `[kind, text]` changes (`added`, `improved`, `fixed`, `removed`). Keep `version` in `paroxysm.config.js` equal to the newest entry |
-| `paroxysm-ai.js`, `paroxysm-ai-settings.js`, `puter-frame.html` | The AI engine (providers, usage, chat storage, markdown and maths), its settings cards, and the sandboxed frame that runs Puter.js |
+| `paroxysm-changelog.js` | The changelog, newest first. Each version gets one entry: version, date, a short summary, optional `tags` (an array of labels shown as pills next to the version, such as `["Prerelease", "New features"]`; a single `tag` string still works) and `[kind, text]` changes (`added`, `improved`, `fixed`, `removed`). Keep `version` in `paroxysm.config.js` equal to the newest entry |
+| `paroxysm-ai.js`, `paroxysm-ai-settings.js` | The AI engine (keyless; talks to the AI worker, usage, chat storage, markdown and maths) and its settings cards. Set `WORKER_URL` in `paroxysm-ai.js` to your deployed worker |
+| `worker/` | A Cloudflare Worker that holds the AI keys on the edge and exposes a keyless OpenAI-compatible endpoint (Cloudflare Workers AI, Groq, Gemini, with fallback). Deployed separately; not part of releases. See `worker/README.md` |
 | `paroxysm.config.js` | The encoded wisp server list, the version and the credit lines in Settings > About |
 | `paroxysm-settings.js`, `paroxysm-cloak.js`, `paroxysm-rise.js`, `paroxysm-suggest.js`, `newtab-bg.js` | Settings storage, cloaking, the entrance animation, the search suggestion dropdown (suggestions are fetched through the proxy by `index.html`) and the Home background (Color Bends with Three.js from a CDN; its `PROPS` block holds the colours and speed) |
 | `loader-sw.js`, `m.json` | The service worker and the signed release manifest. The worker downloads each release's files from their exact commit, checks them, serves them from its cache and runs the Scramjet controller's worker code inside itself |

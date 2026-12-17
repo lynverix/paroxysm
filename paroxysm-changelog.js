@@ -1,10 +1,26 @@
-// changelog shown at paroxysm://changelog, newest first; kinds: added, improved, fixed, removed; optional tag shows next to the version
+// changelog shown at paroxysm://changelog, newest first; kinds: added, improved, fixed, removed; optional tags (array of labels) show as pills next to the version
 window.PAROXYSM_CHANGELOG = [
+    {
+        version: "1.1.1",
+        date: "2026-12-16",
+        summary: "a free ai page, and smoother tabs",
+        tags: ["Prerelease", "New features"],
+        changes: [
+            ["added", "lots more ai models, all free with no key or sign-in to set up"],
+            ["improved", "the ai page picks a working provider for you and switches to a backup if one is busy"],
+            ["improved", "the ai model picker sorts models by provider with logos, and tags the ones that can read images"],
+            ["added", "the usage box is back, with a limit of 100 messages a day"],
+            ["removed", "api keys and the puter sign-in, so there's nothing to set up"],
+            ["improved", "tabs slide in and out, the rest glide over to fill the gap, and switching between side and top tabs animates"],
+            ["improved", "menus and buttons fade on hover instead of snapping"],
+            ["removed", "some proxy servers from settings > proxy"]
+        ]
+    },
     {
         version: "1.1.0",
         date: "2026-12-13",
-        summary: "wallpapers, and a proper welcome",
-        tag: "Prerelease",
+        summary: "wallpapers and a proper welcome",
+        tags: ["Prerelease", "New features"],
         changes: [
             ["added", "a welcome popup the first time you open paroxysm, where you pick a wallpaper and a search engine"],
             ["added", "six wallpapers from unsplash; your tabs and address bar sit over them like tinted glass, and buttons take on their colors"],
@@ -21,22 +37,22 @@ window.PAROXYSM_CHANGELOG = [
         version: "1.0.1",
         date: "2026-12-06",
         summary: "harder to block, and easier to read",
-        tag: "Prerelease",
+        tags: ["Prerelease", "Bugfixes"],
         changes: [
-            ["added", "A new list of 93 servers, with the first 10 shown in Settings > Proxy and a Show more button for the rest"],
-            ["fixed", "Every site failed with \"tls handshake eof\" because the old servers stopped opening sites"],
-            ["improved", "paroxysm can load from six jsDelivr servers instead of three, and goes back to the one you used last"],
-            ["improved", "Addresses of the sites you visit are scrambled inside paroxysm's own page addresses"],
-            ["improved", "If every paroxysm server gets blocked, paroxysm still opens the copy you already have"],
-            ["improved", "Updates come through the proxy server when the usual download servers are blocked"],
-            ["removed", "The usage box on the AI page; AI settings now has its own button in the sidebar"]
+            ["added", "a new list of 93 servers, with the first 10 shown in settings > proxy and a show more button for the rest"],
+            ["fixed", "every site failed with \"tls handshake eof\" because the old servers stopped opening sites"],
+            ["improved", "paroxysm can load from six jsdelivr servers instead of three, and goes back to the one you used last"],
+            ["improved", "addresses of the sites you visit are scrambled inside paroxysm's own page addresses"],
+            ["improved", "if every paroxysm server gets blocked, paroxysm still opens the copy you already have"],
+            ["improved", "updates come through the proxy server when the usual download servers are blocked"],
+            ["removed", "the usage box on the ai page; ai settings now has its own button in the sidebar"]
         ]
     },
     {
         version: "1.0.0",
         date: "2026-11-23",
         summary: "the first prerelease",
-        tag: "Prerelease",
+        tags: ["Prerelease"],
         changes: [
             ["added", "paroxysm created"],
             ["improved", "Test"],

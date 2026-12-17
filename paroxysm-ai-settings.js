@@ -93,85 +93,15 @@
         }
 
         const s = AI.settings.get();
-        const keyRow = (provider, desc) => {
-            const P = AI.PROVIDERS[provider];
-            const field = h("input", { class: "text-input", type: "password", autocomplete: "off", spellcheck: "false", placeholder: provider === "gemini" ? "AIza…" : "sk-…", "aria-label": P.label + " key" });
-            field.value = AI.keys.get()[provider] || "";
-            const stat = h("div", { class: "ais-stat" });
-            const say = (kind, text) => { stat.className = "ais-stat " + kind; stat.textContent = text; };
-            const save = async () => {
-                const v = field.value.trim();
-                if (!v) { say("", ""); return; }
-                say("", "Testing…");
-                try { const r = await AI.test(provider, v); AI.keys.set({ [provider]: v }); say("ok", `Works and saved (the model replied "${r}").`); changed(); }
-                catch (e) { say("bad", e.message || "That didn't work."); }
-            };
-            const remove = () => { field.value = ""; AI.keys.set({ [provider]: "" }); say("", "Removed."); changed(); };
-            if (provider === focusProvider) setTimeout(() => field.focus(), 120);
-            return section({
-                title: P.label + " key", desc,
-                link: h("button", { class: "ais-link", text: "Get a free key", onclick: () => openUrl(P.keyUrl) }),
-                body: h("div", {}, h("div", { class: "ais-key" }, field, h("button", { class: "btn", text: "Test and save", onclick: save }), h("button", { class: "btn", text: "Remove", onclick: remove })), stat)
-            });
-        };
-        // Puter: sign in instead of key; Puter.js loads only once used
-        const puterRow = () => {
-            const box = h("div"), stat = h("div", { class: "ais-stat" });
-            const say = (kind, text) => { stat.className = "ais-stat " + kind; stat.textContent = text; };
-            const left = a => a.left == null ? "" : ` About ${Math.round(a.left * 100)}% of this month's allowance is left.`;
-            const draw = () => {
-                const on = AI.puter.signedIn();
-                const first = on ? h("button", { class: "btn", text: "Check allowance", onclick: check }) : h("button", { class: "btn primary", text: "Sign in with Puter", onclick: signIn });
-                box.replaceChildren(h("div", { class: "ais-key" }, first, on ? h("button", { class: "btn", text: "Sign out", onclick: out }) : null), stat);
-                if (focusProvider === "puter" && !draw.focused) { draw.focused = true; setTimeout(() => first.focus(), 120); }
-            };
-            async function signIn() {
-                say("", "Waiting for the Puter window…");
-                try { const a = await AI.puter.connect(); say("ok", `Signed in${a.username ? " as " + a.username : ""}.${left(a)}`); changed(); draw(); }
-                catch (e) { say("bad", e.message || "That didn't work."); }
-            }
-            async function check() {
-                say("", "Checking…");
-                try { const a = await AI.puter.account(); say("ok", `Signed in${a.username ? " as " + a.username : ""}.${left(a) || " Puter didn't report an allowance."}`); }
-                catch (e) { say("bad", e.message || "That didn't work."); }
-            }
-            function out() { AI.puter.disconnect(); say("", "Signed out."); changed(); draw(); }
-            draw();
-            if (AI.puter.signedIn() && AI.puter.user()) say("", "Signed in as " + AI.puter.user() + ".");
-            return section({
-                title: "Puter account", desc: "No API key needed. Sign in with a free Puter account to chat with GPT, Gemini, DeepSeek and Gemma models using your account's monthly allowance. Requests go straight to Puter unless you send them through the proxy with the option below. Puter is blocked on Lightspeed, so stick with Quick unless a workaround turns up.",
-                link: h("button", { class: "ais-link", text: "About Puter", onclick: () => openUrl("https://puter.com") }), body: box
-            });
-        };
-        const keyBox = h("details", { class: "ais-hidden" },
-            h("summary", {}, h("span", { text: "Hidden" }), h("span", { class: "ais-hint", text: "Needs an API key" })),
-            keyRow("gemini", "Use your own free Google key to unlock Gemma 4 and the Gemini models, with image support. It's saved in this browser."),
-            keyRow("deepseek", "Unlocks DeepSeek V4.1 Flash, which thinks before it answers and can read images. It isn't free, but it's very cheap."));
-        if (focusProvider === "gemini" || focusProvider === "deepseek") keyBox.open = true;
-        const proxySwitch = h("button", { class: "switch", role: "switch", "aria-checked": String(!!s.viaProxy), "aria-label": "Send AI requests through the proxy" });
-        proxySwitch.addEventListener("click", () => {
-            const on = proxySwitch.getAttribute("aria-checked") !== "true";
-            proxySwitch.setAttribute("aria-checked", String(on));
-            AI.settings.set({ viaProxy: on });
-            changed();
-        });
-        const cap = h("input", { class: "text-input ais-num", type: "number", min: "1", max: "500", "aria-label": "Daily limit" });
-        cap.value = s.cap;
-        cap.addEventListener("change", () => {
-            const v = Math.min(500, Math.max(1, Math.round(Number(cap.value) || 30)));
-            cap.value = v;
-            AI.settings.set({ cap: v });
-            changed();
-        });
         const instr = h("textarea", { class: "text-input ais-area", maxlength: "1500", placeholder: "For example: explain things simply, keep answers short.", "aria-label": "Custom instructions" });
         instr.value = s.instructions || "";
         instr.addEventListener("change", () => { AI.settings.set({ instructions: instr.value.trim() }); changed(); });
 
         const u = AI.usage.get();
         const usage = h("div", { class: "ais-usage" },
-            h("span", { text: `${u.capped} of ${s.cap} used on Quick and the shared key` }),
-            h("span", { text: `${u.own} on your own keys and Puter` }),
-            h("span", { text: `${u.chars.toLocaleString()} characters and ${u.images} images sent today` }),
+            h("span", { text: `${u.capped} of ${AI.CAP} messages used today` }),
+            h("span", { text: `${Math.max(0, AI.CAP - u.capped)} left` }),
+            h("span", { text: `${u.chars.toLocaleString()} characters and ${u.images} images sent` }),
             h("span", { text: "Resets at " + timeText(AI.nextReset()) }));
 
         const deleteBtn = h("button", { class: "btn danger", text: "Delete all" });
@@ -184,14 +114,11 @@
         });
 
         return [
-            keyBox,
-            puterRow(),
-            section({ title: "Send AI requests through the proxy", desc: "Turn this on if your network blocks AI sites. The proxy has to be connected. Quick always goes through it, and Puter chats will too (but not Puter's sign-in window).", side: proxySwitch }),
-            section({ title: "Daily limit", desc: "Caps how many messages you can send per day on Quick and the shared key. Your own keys follow their own limits.", side: cap }),
+            section({ title: "Models", desc: "Every model is free and needs no key or sign-in. paroxysm sends each one through a keyless provider and switches to a backup if one is busy. You can send up to " + AI.CAP + " messages a day." }),
             section({ title: "Custom instructions", desc: "Added to every chat. Handy for telling it how you like answers written.", body: instr }),
             section({ title: "Today", body: usage }),
             section({ title: "Delete all chats", desc: "Removes every saved chat from this browser.", side: deleteBtn }),
-            section({ title: "Privacy", desc: "Your prompts leave your browser. Gemini's free tier may use them to improve Google's products, Quick sends them to a third-party service and Puter passes them on to the model's provider. Don't send passwords or personal details. Your keys and Puter sign-in are saved in this browser, where some other web apps opened from downloaded files could read them, so only use keys you can easily replace." })
+            section({ title: "Privacy", desc: "Your prompts leave your browser and go to paroxysm's AI worker, which passes them to the model's provider (Cloudflare, Groq or Google). Don't send passwords or personal details." })
         ];
     }
 

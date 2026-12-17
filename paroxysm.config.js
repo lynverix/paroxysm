@@ -4,29 +4,6 @@ window.PAROXYSM_CONFIG = {
     // regenerate with: python encode_wisp.py urls.txt
     // encoding hides URLs from casual view; not a secret
     wispServers: [
-        "L2lwYS9peWYuZWRvY3RpLy86c3N3",
-        "L2lwYS9lbmlsbm8uZHNpbWFrbGUvLzpzc3c=",
-        "L2lwYS9uaS5zdmVkbmkuYWthei8vOnNzdw==",
-        "L2lwYS9waXYuZWRvY3RpLndoLy86c3N3",
-        "L2lwYS9kaS5iZXcuc2lkYS56Ly86c3N3",
-        "L29ycC5hcnVuYS8vOnNzdw==",
-        "L2lwYS9wb3Qubm9ha2F6Ly86c3N3",
-        "L2lwYS96eXguNzI3Njc0Ly86c3N3",
-        "L2lwYS9tb2Muc2xhaXJvdHV0LWduaW1tYXJnb3JwLWVkb2N0aS8vOnNzdw==",
-        "L2lwYS96eXguNjQzODA3Ly86c3N3",
-        "L2lwYS95ZHV0cy5lZG9jdGkucHBhLy86c3N3",
-        "L2lwYS9pa2l3LmVkb2N0aS5wcGEvLzpzc3c=",
-        "L2lwYS9ncm8uYWZmZW5pbW5vaW51LmEvLzpzc3c=",
-        "L2lwYS9lbmlsbm8ueWhwYXJnb3RvaHBhaXNhdHNhbmEvLzpzc3c=",
-        "L2lwYS90ZW4ub2thdGFodC5kaS5wb3Qtbm8teGFteGNpcnRjZWxlLy86c3N3",
-        "L2lwYS9vaS5ueWRlZC5ha2F6LXN0aS1paC5lZG9jLy86c3N3",
-        "L2lwYS9vaS5ueWRlZC5ha2F6LXN0aS1paC5kb3liLy86c3N3",
-        "L2lwYS9tb2MuZWJvY2hzYS5lZG9jLy86c3N3",
-        "L2lwYS9tb2MuZWJvY2hzYS55bWVkYWNhLWduaWRvYy8vOnNzdw==",
-        "L2lwYS9oYy5va2ljLmFrdXpodGFtc3NhbGMvLzpzc3c=",
-        "L2lwYS9ncm8ua3Jvd3RlbnNjYXUuc21sLy86c3N3",
-        "L2lwYS9ncm8ub2JydXQtbnJhZWwuYWt6Ly86c3N3",
-        "L2lwYS9tb2MuMzFha2F6LmlwYS8vOnNzdw==",
         "L2lwYS9ncm8ubGljbnVvY3NmZmlyZWhzeXRudW9jcmVjYWxwLy86c3N3",
         "L2lwYS9ncm8ueXRpc3JldmludWlobGVkLy86c3N3",
         "L2lwYS9tb2MueXVib29ibWFiLmxwLy86c3N3",
@@ -99,15 +76,11 @@ window.PAROXYSM_CONFIG = {
         "L2lwYS9zaS5od2YuYWt6LmRlcHN0aGdpbC8vOnNzdw=="
     ],
 
-    // optional shared key for AI page (Gemma 4 only); empty = users paste their own
-    // visible to anyone; Google may block it if found in a public repo
-    aiKey: "",
-
     // shown in Settings > About; empty entries are hidden
-    version: "1.1.0",
+    version: "1.1.1",
     developers: "lynverix",
     gameSource: "gn-math | LuminSDK",
-    aiProvider: "Pollinations | Puter, Google Gemini, DeepSeek",
+    aiProvider: "Cloudflare Workers AI, Groq, OpenRouter, Google Gemini (via a paroxysm worker)",
     extensions: "",
     uiInspiration: "Fern, Refract",
     scramjetTemplate: "x8rr/scramjet-templates"
