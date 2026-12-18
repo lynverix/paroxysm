@@ -2,13 +2,14 @@
 window.PAROXYSM_CHANGELOG = [
     {
         version: "1.1.1",
-        date: "2026-12-16",
+        date: "2026-12-17",
         summary: "a free ai page, and smoother tabs",
         tags: ["Prerelease", "New features"],
         changes: [
             ["added", "lots more ai models, all free with no key or sign-in to set up"],
             ["improved", "the ai page picks a working provider for you and switches to a backup if one is busy"],
-            ["improved", "the ai model picker sorts models by provider with logos, and tags the ones that can read images"],
+            ["improved", "the model picker shows each model with its logo and tags the ones that can read images"],
+            ["improved", "the ai page spaces your messages out a little so it stays within the free model's rate limit"],
             ["added", "the usage box is back, with a limit of 100 messages a day"],
             ["removed", "api keys and the puter sign-in, so there's nothing to set up"],
             ["improved", "tabs slide in and out, the rest glide over to fill the gap, and switching between side and top tabs animates"],

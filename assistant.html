@@ -197,8 +197,6 @@
         .opt .icon { width: 15px; height: 15px; flex: none; color: var(--accent-2); }
         .opt .brand { width: 17px; height: 17px; color: var(--text-2); }
         .opt:hover .brand { color: var(--text); }
-        .o-grp { display: flex; align-items: center; gap: var(--s2); padding: 8px var(--s3) 4px; color: var(--text-3); font-size: 11px; font-weight: 600; letter-spacing: .03em; }
-        .o-grp .brand { width: 14px; height: 14px; color: var(--text-3); }
         .icon.brand { fill: currentColor; stroke: none; }
         .toast { position: fixed; left: 50%; bottom: 96px; translate: -50% 0; z-index: 60; padding: 9px 16px; border-radius: var(--pill); font-size: 12.5px; color: var(--text); }
 
@@ -292,7 +290,6 @@
 
         // provider sections + per-model brand logos for the picker (fill-based symbols b-* in the sprite)
         const brand = key => { const s = icon(key); s.classList.add("brand"); s.firstChild.setAttribute("href", "#b-" + key); return s; };
-        const PROVIDERS = [["gemini", "Gemini", "gemini"], ["groq", "Groq", "groq"], ["openrouter", "OpenRouter", "openrouter"], ["cloudflare", "Cloudflare", "cloudflare"]];
         const providerOf = m => m.provider || (/^gemini/.test(m.id) ? "gemini" : /^groq-/.test(m.id) ? "groq" : /^or-/.test(m.id) ? "openrouter" : "cloudflare");
         function brandKey(m) {
             const s = (m.id + " " + (m.name || "")).toLowerCase();
@@ -590,7 +587,8 @@
             try {
                 const r = await AI.run({
                     modelId: owner.model, messages: owner.messages.slice(0, -1), signal: ctrl.signal,
-                    onThought: t => { m.thought = t; refresh(); }, onText: t => { m.content = t; refresh(); }
+                    onThought: t => { m.thought = t; refresh(); }, onText: t => { m.content = t; refresh(); },
+                    onPace: ms => toast(`Slowing down to stay within the limit, about ${Math.ceil(ms / 1000)}s.`)
                 });
                 m.content = r.text; m.thought = r.thought; m.thoughtMs = r.thoughtMs; m.model = r.model.id; m.used = r.used;
             } catch (e) {
@@ -681,16 +679,7 @@
                 modelIcon(m), h("span", { class: "o-name", text: modelLabel(m) }),
                 m.vision ? h("span", { class: "o-tag", title: "Can read images" }, icon("image"), "Image") : null,
                 chat.model === m.id ? icon("check") : null);
-            const kids = [], seen = new Set();
-            for (const [key, label, bico] of PROVIDERS) {
-                const group = AI.MODELS.filter(m => providerOf(m) === key);
-                if (!group.length) continue;
-                kids.push(h("div", { class: "o-grp" }, brand(bico), h("span", { text: label })));
-                group.forEach(m => { seen.add(m.id); kids.push(row(m)); });
-            }
-            const rest = AI.MODELS.filter(m => !seen.has(m.id));
-            if (rest.length) { kids.push(h("div", { class: "o-grp" }, icon("sparkles"), h("span", { text: "Other" }))); rest.forEach(m => kids.push(row(m))); }
-            const pop = h("div", { class: "pop glass", role: "menu" }, kids);
+            const pop = h("div", { class: "pop glass", role: "menu" }, AI.MODELS.map(row));
             [...pop.children].forEach((c, i) => c.style.setProperty("--i", i));
             document.body.append(pop);
             const r = $("modelBtn").getBoundingClientRect();

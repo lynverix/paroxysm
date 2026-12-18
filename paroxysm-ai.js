@@ -8,6 +8,7 @@
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
     const CAP = 100; // hard daily message limit; shared free service
+    const DEFAULT_MODEL = "gemini-3.5-flash-lite"; // reliable free pick (15 RPM / 500 a day) for new chats
     const DEFAULTS = { model: "", instructions: "" };
     const settings = { get: () => ({ ...read(LS.settings, DEFAULTS), cap: CAP }), set: p => { const { cap, ...rest } = p; write(LS.settings, { ...read(LS.settings, DEFAULTS), ...rest }); } };
 
@@ -20,6 +21,7 @@
 
     // shown until /v1/models loads, and the fallback if it fails; ids and provider match the worker
     const CURATED = [
+        { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", provider: "gemini", vision: true, thinks: true },
         { id: "groq-gpt-oss-120b", name: "GPT-OSS 120B (Groq)", provider: "groq", vision: false, thinks: true },
         { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", provider: "gemini", vision: true, thinks: true },
         { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", provider: "gemini", vision: true, thinks: true },
@@ -36,7 +38,7 @@
     // every model is keyless; resolve stays so the UI can treat all models as available
     const resolve = model => model ? { kind: "worker", key: "" } : null;
     function defaultModelId() {
-        return (modelById(settings.get().model) ?? MODELS[0]).id;
+        return (modelById(settings.get().model) ?? modelById(DEFAULT_MODEL) ?? MODELS[0]).id;
     }
 
     const bridge = () => { try { return (window.parent !== window ? window.parent.paroxysm : window.paroxysm) || null; } catch { return null; } };
@@ -230,10 +232,28 @@
         return { text, thought, thoughtMs: thought ? Math.round((firstText || performance.now()) - t0) : 0, model, kind: "worker", used };
     }
 
-    // public entry: applies the daily cap, then sends the request to the worker
+    // soft client-side pace: keep this browser within ~15 requests/minute (one model's free RPM) so we self-limit before a provider 429s.
+    // only limits this tab, not everyone sharing the worker, so the server-side fallback still backs it up.
+    const PACE_MAX = 15, PACE_WINDOW = 60000, paceLog = [];
+    async function pace(signal, onPace) {
+        while (paceLog.length && Date.now() - paceLog[0] >= PACE_WINDOW) paceLog.shift();
+        if (paceLog.length >= PACE_MAX) {
+            const wait = PACE_WINDOW - (Date.now() - paceLog[0]) + 50;
+            onPace?.(wait);
+            await new Promise((resolve, reject) => {
+                const t = setTimeout(resolve, wait);
+                signal?.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("Aborted", "AbortError")); }, { once: true });
+            });
+            return pace(signal, onPace);
+        }
+        paceLog.push(Date.now());
+    }
+
+    // public entry: applies the daily cap and pace, then sends the request to the worker
     async function run(opts) {
         const model = modelById(opts.modelId) ?? MODELS[0];
         if (capLeft() <= 0) throw new AIError("cap", `You've used your ${CAP} messages for today.`);
+        if (!opts.dry) await pace(opts.signal, opts.onPace);
         return attempt(model, opts);
     }
 
