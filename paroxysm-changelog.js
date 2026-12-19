@@ -13,7 +13,8 @@ window.PAROXYSM_CHANGELOG = [
             ["improved", "paroxysm's pages moved to a bar on the right: games, ai, music and settings at the bottom, changelog and about at the top"],
             ["improved", "the menu is shorter now that the pages have their own bar"],
             ["improved", "home shortcuts are round icons in a glass bar, with music added"],
-            ["fixed", "the search engine list in settings showing up empty"]
+            ["fixed", "the search engine list in settings showing up empty"],
+            ["added", "a projects we use list in settings > about that credits the people whose projects paroxysm builds on"]
         ]
     },
     {

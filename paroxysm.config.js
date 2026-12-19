@@ -80,9 +80,11 @@ window.PAROXYSM_CONFIG = {
     version: "1.2.0",
     developers: "lynverix",
     gameSource: "gn-math | LuminSDK",
-    aiProvider: "Cloudflare Workers AI, Groq, OpenRouter, Google Gemini (via a paroxysm worker)",
+    aiProvider: "Cloudflare Workers AI, Groq, OpenRouter, Google Gemini, DuckDuckGo duck.ai (via a paroxysm worker)",
     extensions: "",
     uiInspiration: "Refract, Fern, Cherri",
-    musicBackend: "x8rr/music",
-    scramjetTemplate: "x8rr/scramjet-templates"
+    // Projects we use in About: GitHub user and their repos, each linked to github.com/<user>/<repo>
+    projects: {
+        x8rr: ["music", "goose.ai", "scramjet-templates", "abhi"]
+    }
 };

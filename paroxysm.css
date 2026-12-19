@@ -838,6 +838,8 @@ body.settings { background: var(--surface); height: 100%; overflow: hidden; --se
 .kv-link { display: inline-flex; align-items: center; gap: 6px; color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
 .kv-link:hover { text-decoration-color: currentColor; }
 .kv-link .icon { width: 14px; height: 14px; color: var(--text-3); }
+.card-sub { margin: var(--s5) 0 var(--s3); font-size: 13px; font-weight: 600; color: var(--text-2); }
+.kv-links { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
 .credits { margin-top: var(--s3); color: var(--text-2); line-height: 1.8; list-style: none; }
 
 @media (max-width: 720px) {

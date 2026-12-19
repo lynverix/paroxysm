@@ -207,6 +207,8 @@
                 <div class="card" data-rise>
                     <h3 class="card-title">Credits</h3>
                     <dl class="kv" style="margin-top:16px" id="creditList"></dl>
+                    <h4 class="card-sub" id="projectsTitle" hidden>Projects we use</h4>
+                    <dl class="kv" id="projectList"></dl>
                 </div>
                 <div class="card" data-rise>
                     <h3 class="card-title">Open source</h3>
@@ -519,15 +521,17 @@
             const credits = $("creditList");
             credits.replaceChildren();
             [["Developers", cfg.developers], ["Game source", cfg.gameSource], ["AI provider", cfg.aiProvider],
-             ["Extensions", cfg.extensions], ["UI inspiration", cfg.uiInspiration],
-             ["Music backend", cfg.musicBackend, "https://github.com/x8rr/music"],
-             ["Scramjet template", cfg.scramjetTemplate, "https://github.com/x8rr/scramjet-templates"]].forEach(([k, v, href]) => {
-                if (!v) return;
-                // opens real browser tab not proxied one
-                const value = href ? h("a", { class: "kv-link", href, target: "_blank", rel: "noopener noreferrer" }, v, icon("external-link")) : v;
-                credits.append(h("dt", { text: k }), h("dd", {}, value));
+             ["Extensions", cfg.extensions], ["UI inspiration", cfg.uiInspiration]].forEach(([k, v]) => {
+                if (v) credits.append(h("dt", { text: k }), h("dd", { text: v }));
             });
-            credits.closest(".card").hidden = !credits.children.length;
+            // links open real browser tabs not proxied ones
+            const projects = Object.entries(cfg.projects || {}).filter(([, repos]) => repos?.length);
+            $("projectList").replaceChildren(...projects.flatMap(([who, repos]) => [
+                h("dt", { text: who }),
+                h("dd", { class: "kv-links" }, repos.map(r => h("a", { class: "kv-link", href: `https://github.com/${who}/${r}`, target: "_blank", rel: "noopener noreferrer" }, r, icon("external-link"))))
+            ]));
+            $("projectsTitle").hidden = !projects.length;
+            credits.closest(".card").hidden = !credits.children.length && !projects.length;
             $("buildInfo").textContent = "paroxysm v" + (info.version ?? cfg.version ?? "dev");
         }
 
