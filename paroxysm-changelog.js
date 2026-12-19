@@ -4,7 +4,7 @@ window.PAROXYSM_CHANGELOG = [
         version: "1.2.0",
         date: "2026-12-18",
         summary: "music, more ai models and a new layout",
-        tags: ["Stable", "New features"],
+        tags: ["Stable", "New features", "Bugfixes"],
         changes: [
             ["added", "a music page: search songs, albums and artists, play them in paroxysm and make your own playlists"],
             ["added", "a small player in the address bar that keeps the song going while you browse"],
@@ -14,7 +14,8 @@ window.PAROXYSM_CHANGELOG = [
             ["improved", "the menu is shorter now that the pages have their own bar"],
             ["improved", "home shortcuts are round icons in a glass bar, with music added"],
             ["fixed", "the search engine list in settings showing up empty"],
-            ["added", "a projects we use list in settings > about that credits the people whose projects paroxysm builds on"]
+            ["added", "a projects we use list in settings > about that credits the people whose projects paroxysm builds on"],
+            ["improved", "paroxysm opens disguised as google classroom from the very first moment; turn it off in settings > cloaking and it remembers"]
         ]
     },
     {

@@ -1,5 +1,5 @@
 // paroxysm launcher for google apps script; deploy as web app (execute as me, access anyone)
-// add ?tab=<name> to the /exec link to open disguised; google only lets the title and icon be set here, once per load
+// opens disguised as google classroom; add ?tab=<name> to the /exec link for another disguise; google only lets the title and icon be set here, once per load
 const DISGUISES = {
   docs: ["Untitled document - Google Docs", "https://ssl.gstatic.com/docs/documents/images/kix-favicon-2023q4.ico"],
   classroom: ["Home - Classroom", "https://ssl.gstatic.com/classroom/favicon.png"],
@@ -12,7 +12,7 @@ const DISGUISES = {
 };
 
 function doGet(e) {
-  const [title, icon] = DISGUISES[e && e.parameter.tab] || ["paroxysm", "https://cdn.jsdelivr.net/gh/lynverix/paroxysm@main/assets/paroxysm/paroxysm_darkmode_icon.png"];
+  const [title, icon] = DISGUISES[e && e.parameter.tab] || DISGUISES.classroom;
   const page = HtmlService.createHtmlOutputFromFile("index")
     .setTitle(title)
     .addMetaTag("viewport", "width=device-width, initial-scale=1");

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
-  <title>paroxysm</title>
+  <title>Home - Classroom</title>
   <foreignObject x="0" y="0" width="100%" height="100%">
     <div xmlns="http://www.w3.org/1999/xhtml" id="root">
       <style>
@@ -94,6 +94,11 @@
         link.setAttribute("href", href);
         document.documentElement.append(link);
     };
+    // tab passes for google classroom from first moment then remembers how paroxysm last looked
+    const TAB = "paroxysm:tab";
+    let look = {};
+    try { look = JSON.parse(localStorage.getItem(TAB)) || {}; } catch {}
+    const remember = (key, value) => { look[key] = value; try { localStorage.setItem(TAB, JSON.stringify(look)); } catch {} };
     $("track").classList.add("off");
 
     // one mirror every 1.5 s; first to answer wins and the rest are cancelled
@@ -124,6 +129,8 @@
     }
 
     async function outer() {
+        document.title = look.title || "Home - Classroom";
+        setIcon(look.icon || "https://ssl.gstatic.com/classroom/favicon.png");
         show("Finding a server…");
         const unreachable = "Couldn't reach a paroxysm server. Check your connection and try again.";
         let home, saved = null, offline = false;
@@ -139,7 +146,6 @@
             home = saved;
             offline = true;
         }
-        setIcon(home + "assets/paroxysm/paroxysm_darkmode_favicon.ico");
         logo(home);
         const direct = () => location.replace(home + "index.svg?ld=0" + (hash.has("nosw") ? "&nosw=1" : ""));
         if (!navigator.serviceWorker) return direct();
@@ -164,8 +170,8 @@
             else if (d.ld === "error") fail(String(d.text));
             else if (d.ld === "nosw") { show("Opening paroxysm directly…"); direct(); }
             else if (d.ld === "ready") { frame.classList.add("on"); $("load").classList.add("gone"); }
-            else if (d.ld === "title" && typeof d.title === "string") document.title = d.title.slice(0, 200) || "paroxysm";
-            else if (d.ld === "icon" && /^(https?:|data:image\/)/.test(d.href)) setIcon(d.href);
+            else if (d.ld === "title" && typeof d.title === "string") remember("title", document.title = d.title.slice(0, 200) || "paroxysm");
+            else if (d.ld === "icon" && /^(https?:|data:image\/)/.test(d.href)) { setIcon(d.href); remember("icon", d.href); }
         });
         $("root").append(frame);
     }
