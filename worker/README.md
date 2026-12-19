@@ -19,5 +19,6 @@ This folder is not part of paroxysm releases; it is deployed separately to Cloud
    The Workers AI binding is already declared in `wrangler.toml`.
 3. `wrangler deploy`. Note the `https://paroxysm-ai.<you>.workers.dev` URL it prints.
 4. Put that URL in `WORKER_URL` at the top of `paroxysm-ai.js`.
+5. Optional, for the duck.ai models: run [x8rr/goose.ai](https://github.com/x8rr/goose.ai) on a server of your own, let through only requests to `/api/vqd` and `/api/chat` that carry an `X-Paroxysm-Key` header, then `wrangler secret put GOOSE_URL` (its https address) and `wrangler secret put GOOSE_KEY` (the header value). The worker passes `/duck/vqd` and `/duck/chat` on to it. Without these the duck models answer from Cloudflare.
 
 Everything runs on Cloudflare's free tiers. Because all users share your keys, heavy use can hit Groq/Gemini rate limits; the Cloudflare fallback covers that.

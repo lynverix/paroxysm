@@ -17,10 +17,15 @@
     const base = WORKER_URL.replace(/\/$/, "");
     const chatUrl = () => base + "/v1/chat/completions";
     const modelsUrl = () => base + "/v1/models";
-    const PROVIDER_LABELS = { cloudflare: "Cloudflare", groq: "Groq", openrouter: "OpenRouter", gemini: "Google" };
+    const PROVIDER_LABELS = { duck: "DuckDuckGo", cloudflare: "Cloudflare", groq: "Groq", openrouter: "OpenRouter", gemini: "Google" };
 
     // shown until /v1/models loads, and the fallback if it fails; ids and provider match the worker
     const CURATED = [
+        { id: "duck-gpt-6-luna", name: "GPT-6 Luna", provider: "duck", target: "gpt-6-luna", vision: false, thinks: false },
+        { id: "duck-claude-haiku-5.5", name: "Claude Haiku 5.5", provider: "duck", target: "claude-haiku-5-5", vision: false, thinks: false },
+        { id: "duck-gpt-5.4-mini", name: "GPT-5.4 Mini", provider: "duck", target: "gpt-5.4-mini", vision: false, thinks: false },
+        { id: "duck-mistral-small", name: "Mistral Small", provider: "duck", target: "mistral-small-2603", vision: false, thinks: false },
+        { id: "duck-gemma-4-31b", name: "Gemma 4 31B", provider: "duck", target: "tinfoil/gemma4-31b", vision: false, thinks: false },
         { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", provider: "gemini", vision: true, thinks: true },
         { id: "groq-gpt-oss-120b", name: "GPT-OSS 120B (Groq)", provider: "groq", vision: false, thinks: true },
         { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", provider: "gemini", vision: true, thinks: true },
@@ -194,8 +199,9 @@
                 id: m.id,
                 name: m.name || cur?.name || m.id,
                 provider: m.provider || cur?.provider,
+                target: m.target ?? cur?.target,
                 vision: m.vision ?? cur?.vision ?? false,
-                thinks: cur?.thinks ?? /gpt-oss|gemini/.test(m.id)
+                thinks: cur?.thinks ?? (m.provider !== "duck" && /gpt-oss|gemini/.test(m.id))
             };
         });
         MODELS.length = 0;
@@ -214,6 +220,94 @@
         return extra ? SYSTEM + "\n\nThe user's own instructions:\n" + extra.slice(0, 1500) : SYSTEM;
     };
 
+    // duck.ai via goose.ai on our server; its anti-bot check measures page layout so it runs here in an opaque data: frame with no access to our storage
+    const duckUrl = path => base + "/duck/" + path;
+    const DUCK_FALLBACK = "cf-llama-3.3-70b";
+    let duckNext = null, duckInfo = null;
+    // check expects to be top window so frame stands in as its own top
+    const DUCK_SOLVER = `<!doctype html><body><script>
+const own = new Set(["top", "parent", "self", "window", "frames"]);
+const win = new Proxy(window, { get(t, k) { if (own.has(k)) return win; const v = Reflect.get(t, k); return typeof v === "function" && /^[a-z]/.test(String(k)) ? v.bind(t) : v; } });
+addEventListener("message", async e => {
+    try { parent.postMessage({ ok: await new Function("window", "return (async () => { const __r = await (" + atob(e.data) + "); return __r; })()")(win) }, "*"); }
+    catch (err) { parent.postMessage({ err: String(err) }, "*"); }
+}, { once: true });
+<\/script></body>`;
+    // fresh frame per check: checks leave state behind that breaks the next one
+    async function duckSolve(b64) {
+        const frame = document.createElement("iframe");
+        frame.setAttribute("aria-hidden", "true");
+        frame.tabIndex = -1;
+        frame.style.cssText = "position:absolute;width:0;height:0;border:0;visibility:hidden";
+        frame.src = "data:text/html," + encodeURIComponent(DUCK_SOLVER);
+        let onMsg;
+        try {
+            const loaded = new Promise(r => frame.addEventListener("load", r, { once: true }));
+            document.body.append(frame);
+            await loaded;
+            const d = await new Promise((resolve, reject) => {
+                onMsg = e => { if (e.source === frame.contentWindow) resolve(e.data); };
+                addEventListener("message", onMsg);
+                frame.contentWindow.postMessage(b64, "*");
+                setTimeout(() => reject(new AIError("server", "duck.ai's check took too long.")), 15000);
+            });
+            if (!d?.ok?.client_hashes) throw new AIError("server", "duck.ai's check failed: " + (d?.err || "no answer"));
+            return d.ok;
+        } finally {
+            removeEventListener("message", onMsg);
+            frame.remove();
+        }
+    }
+    const sha64 = async text => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))));
+    // same finishing steps as goose's own client (src/lib/vqd.ts)
+    async function duckHash(b64) {
+        const r = await duckSolve(b64);
+        r.client_hashes[0] = duckInfo.ua;
+        r.client_hashes = await Promise.all(r.client_hashes.map(h => sha64(String(h))));
+        Object.assign(r.meta, { origin: "https://duck.ai", stack: duckInfo.feVersion, duration: 5 + Math.floor(Math.random() * 35) });
+        return btoa(JSON.stringify(r));
+    }
+    const decodes = b64 => { try { return atob(b64); } catch { return ""; } };
+    // checks that look for duck.ai's own page always fail elsewhere so those get skipped
+    async function duckChallenge(signal) {
+        for (let i = 0; i < 4; i++) {
+            let b64 = duckNext;
+            duckNext = null;
+            if (!b64 || !duckInfo) {
+                const res = await proxyFetch(duckUrl("vqd"), { method: "GET", signal });
+                if (!res.ok) throw httpError(res.status, await res.text().catch(() => ""));
+                const j = await res.json();
+                duckInfo = { ua: j.ua, feVersion: j.feVersion };
+                b64 = j.challengeB64;
+            }
+            const js = decodes(b64);
+            if (js && !js.includes("__DDG_FE_CHAT_HASH__")) return b64;
+        }
+        throw new AIError("server", "duck.ai kept sending a check paroxysm can't pass.");
+    }
+    async function duckCall(model, history, system, opts, on) {
+        const messages = history.map(m => ({ role: m.role, content: textOf(m, model) }));
+        // duck.ai has no system role so instructions ride along on first message
+        messages[0] = { role: "user", content: system + "\n\n" + messages[0].content };
+        for (let tries = 0; ; tries++) {
+            const vqdHash = await duckHash(await duckChallenge(opts.signal));
+            const res = await post(duckUrl("chat"), { "Content-Type": "application/json" }, { model: model.target, messages, vqdHash }, opts);
+            on.started();
+            let err = null, wrote = false;
+            for await (const data of sse(res, opts.signal)) {
+                if (data === "[DONE]") break;
+                let j;
+                try { j = JSON.parse(data); } catch { continue; }
+                if (j.message) { wrote = true; on.text(j.message); }
+                if (j.nextVqdRaw) duckNext = j.nextVqdRaw;
+                if (j.error) err = String(j.error);
+            }
+            if (!err) return;
+            if (!wrote && tries < 1 && /418|ERR_CHALLENGE/.test(err)) continue;
+            throw new AIError(/429|RATE_LIMIT/.test(err) ? "quota" : "server", err.slice(0, 300));
+        }
+    }
+
     // one request to the worker, which routes by model id and falls back to Cloudflare if a provider fails
     async function attempt(model, opts) {
         const history = historyOf(opts.messages);
@@ -227,7 +321,19 @@
             thought: s => { bump(); thought += s; opts.onThought?.(thought); },
             text: s => { bump(); if (!text) firstText = performance.now(); text += s; opts.onText?.(text); }
         };
-        await openaiCall({ model, sendModel: model.id, history, system: systemPrompt(), signal: opts.signal, on, onUsed: v => { if (v) used = v; } }, chatUrl(), { "Content-Type": "application/json" });
+        const viaWorker = (m, id) => openaiCall({ model: m, sendModel: id, history, system: systemPrompt(), signal: opts.signal, on, onUsed: v => { if (v) used = v; } }, chatUrl(), { "Content-Type": "application/json" });
+        if (model.provider !== "duck") await viaWorker(model, model.id);
+        else {
+            try {
+                await duckCall(model, history, systemPrompt(), opts, on);
+                used = model.name;
+            } catch (e) {
+                // like the worker's own fallback: answer from Cloudflare when duck.ai is busy or down
+                if (e.name === "AbortError" || text || thought) throw e;
+                console.warn("[paroxysm] duck.ai failed, answering with Cloudflare:", e.message);
+                await viaWorker(modelById(DUCK_FALLBACK) ?? { id: DUCK_FALLBACK, vision: false }, DUCK_FALLBACK);
+            }
+        }
         if (!text && !thought) throw new AIError("bad", "The model sent back an empty answer.");
         return { text, thought, thoughtMs: thought ? Math.round((firstText || performance.now()) - t0) : 0, model, kind: "worker", used };
     }

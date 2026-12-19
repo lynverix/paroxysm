@@ -1,5 +1,6 @@
 // paroxysm AI edge proxy: keeps the API keys on Cloudflare and gives the browser a keyless OpenAI-compatible endpoint
 // routes by model id across Cloudflare Workers AI (env.AI, no key), Groq (env.GROQ_API_KEY), OpenRouter (env.OPENROUTER_API_KEY) and Google Gemini (env.GEMINI_API_KEY)
+// duck.ai models go through goose.ai on our own server (env.GOOSE_URL + env.GOOSE_KEY): the page solves duck's challenge so /duck/* only passes requests on
 // deploy: see README.md. set secrets with `wrangler secret put GROQ_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY`; the AI binding is in wrangler.toml
 // every reply carries X-Model-Used (what actually answered); a server-side fallback to Cloudflare sets X-Paroxysm-Fallback with the real error
 
@@ -22,7 +23,12 @@ const MODELS = [
     { id: "groq-qwen-3.8-27b", name: "Qwen 3.8 27B (Groq)", provider: "groq", target: "qwen/qwen3.8-27b", vision: false },
     { id: "groq-gpt-oss-20b", name: "GPT-OSS 20B (Groq)", provider: "groq", target: "openai/gpt-oss-20b", vision: false },
     { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", provider: "gemini", target: "gemini-3.5-flash-lite", vision: true },
-    { id: "or-auto", name: "OpenRouter Auto (free)", provider: "openrouter", target: "openrouter/free", vision: false }
+    { id: "or-auto", name: "OpenRouter Auto (free)", provider: "openrouter", target: "openrouter/free", vision: false },
+    { id: "duck-gpt-6-luna", name: "GPT-6 Luna", provider: "duck", target: "gpt-6-luna", vision: false },
+    { id: "duck-claude-haiku-5.5", name: "Claude Haiku 5.5", provider: "duck", target: "claude-haiku-5-5", vision: false },
+    { id: "duck-gpt-5.4-mini", name: "GPT-5.4 Mini", provider: "duck", target: "gpt-5.4-mini", vision: false },
+    { id: "duck-mistral-small", name: "Mistral Small", provider: "duck", target: "mistral-small-2603", vision: false },
+    { id: "duck-gemma-4-31b", name: "Gemma 4 31B", provider: "duck", target: "tinfoil/gemma4-31b", vision: false }
 ];
 const byId = id => MODELS.find(m => m.id === id);
 // reliable, keyless, free fallback (confirmed to stream real text)
@@ -155,6 +161,7 @@ async function chat(request, env) {
         if (model.provider === "groq") return runUpstream("https://api.groq.com/openai/v1/chat/completions", env.GROQ_API_KEY, { model: model.target, messages, stream });
         if (model.provider === "openrouter") return runUpstream("https://openrouter.ai/api/v1/chat/completions", env.OPENROUTER_API_KEY, { model: model.target, messages, stream }, { "X-Title": "paroxysm", "HTTP-Referer": "https://github.com/lynverix/paroxysm" });
         if (model.provider === "gemini") return runGemini(env, model.target, messages, stream);
+        if (model.provider === "duck") throw new Error("duck.ai models need the page's challenge; use /duck/chat");
         return runCloudflare(env, model.target, messages, stream);
     };
 
@@ -173,12 +180,27 @@ async function chat(request, env) {
     }
 }
 
+// pass through to goose.ai; the key stays here so only this worker can reach it
+async function goose(env, path, init = {}) {
+    if (!env.GOOSE_URL || !env.GOOSE_KEY) return json({ error: "duck.ai is not set up on this worker" }, 503);
+    try {
+        const res = await fetch(env.GOOSE_URL.replace(/\/$/, "") + path, { ...init, headers: { ...init.headers, "X-Paroxysm-Key": env.GOOSE_KEY } });
+        return new Response(res.body, { status: res.status, headers: { ...CORS, "Content-Type": res.headers.get("content-type") || "application/json" } });
+    } catch (err) {
+        return json({ error: "duck.ai server unreachable: " + err.message }, 502);
+    }
+}
+
 export default {
     async fetch(request, env) {
         if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
         const url = new URL(request.url);
         if (url.pathname === "/v1/models") {
-            return json({ object: "list", data: MODELS.map(({ id, name, provider, vision }) => ({ id, name, provider, vision })) });
+            return json({ object: "list", data: MODELS.map(({ id, name, provider, target, vision }) => ({ id, name, provider, vision, ...(provider === "duck" ? { target } : {}) })) });
+        }
+        if (url.pathname === "/duck/vqd" && request.method === "GET") return goose(env, "/api/vqd");
+        if (url.pathname === "/duck/chat" && request.method === "POST") {
+            return goose(env, "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: await request.text() });
         }
         if (url.pathname === "/v1/chat/completions" && request.method === "POST") {
             return chat(request, env);
