@@ -10,8 +10,8 @@
         customSearchUrl: "", // needs %s e.g. https://example.com/?q=%s
         searchSuggestions: true,
         sidebarOrder: ["games", "assistant", "music", "settings"],
-        tabCloak: "off", // id from CLOAKS
-        tabCloakLast: "", // preset menu switches back on
+        tabCloak: "classroom", // id from CLOAKS; on by default
+        tabCloakLast: "classroom", // preset menu switches back on
         bookmarksBar: true, // false hides bookmarks bar
         charMask: 0, // 0 to 100 in steps of 10
         panicKey: "`",
@@ -61,11 +61,11 @@
         { name: "El Capitan", file: "el-capitan.jpg", credit: "Photo by Adam Kool on Unsplash", creditUrl: "https://unsplash.com/@adamkool" },
     ];
 
-    // tab disguise presets: title and icon site
+    // tab disguise presets: title and icon site; icon overrides google favicon service where it only gives the google logo
     const CLOAKS = [
         { id: "off", label: "Off" },
         { id: "docs", label: "Google Docs", title: "Untitled document - Google Docs", domain: "docs.google.com" },
-        { id: "classroom", label: "Google Classroom", title: "Classes", domain: "classroom.google.com" },
+        { id: "classroom", label: "Google Classroom", title: "Home - Classroom", domain: "classroom.google.com", icon: "https://ssl.gstatic.com/classroom/favicon.png" },
         { id: "drive", label: "Google Drive", title: "My Drive - Google Drive", domain: "drive.google.com" },
         { id: "canvas", label: "Canvas", title: "Dashboard", domain: "canvas.instructure.com" },
         { id: "khan", label: "Khan Academy", title: "Khan Academy | Free Online Courses", domain: "khanacademy.org" },

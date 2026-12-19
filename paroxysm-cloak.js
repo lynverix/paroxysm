@@ -20,7 +20,7 @@
         const p = S().cloaks.find(c => c.id === S().get().tabCloak && c.id !== "off");
         if (!p) { document.title = original.title; setIcon(original.icon); return; }
         document.title = p.title;
-        setIcon(`https://www.google.com/s2/favicons?domain=${p.domain}&sz=64`);
+        setIcon(p.icon || `https://www.google.com/s2/favicons?domain=${p.domain}&sz=64`);
     }
 
     let capturing = false; // set by settings page while choosing a new key
