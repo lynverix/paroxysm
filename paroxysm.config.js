@@ -77,11 +77,12 @@ window.PAROXYSM_CONFIG = {
     ],
 
     // shown in Settings > About; empty entries are hidden
-    version: "1.1.1",
+    version: "1.2.0",
     developers: "lynverix",
     gameSource: "gn-math | LuminSDK",
     aiProvider: "Cloudflare Workers AI, Groq, OpenRouter, Google Gemini (via a paroxysm worker)",
     extensions: "",
-    uiInspiration: "Fern, Refract",
+    uiInspiration: "Refract, Fern, Cherri",
+    musicBackend: "x8rr/music",
     scramjetTemplate: "x8rr/scramjet-templates"
 };

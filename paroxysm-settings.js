@@ -9,7 +9,7 @@
         searchEngine: "duckduckgo",
         customSearchUrl: "", // needs %s e.g. https://example.com/?q=%s
         searchSuggestions: true,
-        sidebarOrder: ["games", "assistant", "settings"],
+        sidebarOrder: ["games", "assistant", "music", "settings"],
         tabCloak: "off", // id from CLOAKS
         tabCloakLast: "", // preset menu switches back on
         bookmarksBar: true, // false hides bookmarks bar
@@ -85,7 +85,7 @@
         { id: "custom", label: "Custom" }
     ];
 
-    const SIDEBAR_ITEMS = ["games", "assistant", "settings"];
+    const SIDEBAR_ITEMS = ["games", "assistant", "music", "settings"];
 
     const listeners = new Set();
     let cache = null;
@@ -261,4 +261,4 @@
     applyAccent(get().accent);
     applyTheme(theme());
     applyWallpaper();
-})();
+})();

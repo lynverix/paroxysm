@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en" class="page">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music</title>
+    <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="paroxysm.css">
+    <link rel="icon" href="assets/paroxysm/paroxysm_darkmode_favicon.ico" sizes="any">
+    <script src="paroxysm-settings.js"></script>
+    <style>
+        html, body { height: 100%; }
+        body.music { background: var(--surface); display: flex; flex-direction: column; overflow: hidden; }
+
+        .mu-app { flex: 1; display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 0; transition: grid-template-columns .2s var(--ease); }
+
+        /* sidebar */
+        .mu-side { display: flex; flex-direction: column; gap: var(--s5); padding: var(--s5) var(--s4); border-right: 1px solid var(--border); overflow-y: auto; }
+        .mu-wordmark { font-size: 20px; font-weight: 600; letter-spacing: -.01em; padding: 0 var(--s2); }
+        .mu-nav { display: flex; flex-direction: column; gap: 2px; }
+        .mu-nav-btn { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); border: none; border-radius: var(--pill); background: none; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; transition: background .15s ease, color .15s ease; }
+        .mu-nav-btn .icon { width: 18px; height: 18px; flex: none; }
+        .mu-nav-btn:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); }
+        .mu-nav-btn.active { background: var(--accent); color: var(--on-accent); }
+        .mu-side-label { padding: 0 var(--s3); font-size: 12px; font-weight: 600; letter-spacing: .01em; color: var(--text-3); }
+        .mu-side-note { padding: 0 var(--s3); color: var(--text-3); font-size: 13px; line-height: 18px; }
+        .mu-newlist { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--s2); margin: 0 var(--s3); padding: var(--s2) var(--s4); border: none; border-radius: var(--pill); background: var(--accent-soft); color: var(--accent-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: filter .15s ease; }
+        html[data-theme="light"] .mu-newlist { color: color-mix(in srgb, var(--accent) 70%, #000); }
+        .mu-newlist:hover { filter: brightness(1.1); }
+        .mu-newlist .icon { width: 15px; height: 15px; }
+
+        /* main */
+        .mu-main { overflow-y: auto; padding: var(--s5) var(--s6) var(--s6); }
+        .mu-topbar { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s6); }
+        .mu-tab { padding: var(--s2) var(--s4); border: none; border-radius: var(--pill); background: none; color: var(--text-3); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: var(--s2); transition: background .15s ease, color .15s ease; }
+        .mu-tab:hover { color: var(--text); }
+        .mu-tab.active { background: var(--surface-3); color: var(--text); }
+        .mu-topbar .mu-spacer { flex: 1; }
+        .mu-icon-btn { display: grid; place-items: center; width: 34px; height: 34px; border: none; border-radius: 50%; background: none; color: var(--text-3); cursor: pointer; transition: background .15s ease, color .15s ease; }
+        .mu-icon-btn:hover { background: var(--surface-2); color: var(--text); }
+        .mu-icon-btn .icon { width: 18px; height: 18px; }
+
+        .mu-beta-note { margin: calc(var(--s4) * -1) 0 var(--s6); color: var(--text-3); font-size: 12.5px; }
+        .mu-beta-note b { color: var(--accent-2); font-weight: 600; }
+        html[data-theme="light"] .mu-beta-note b { color: color-mix(in srgb, var(--accent) 70%, #000); }
+
+        .mu-sec { margin-bottom: var(--s7); }
+        .mu-sec-head { display: flex; align-items: center; margin: 0 var(--s1) var(--s4); }
+        .mu-sec-title { font-size: 18px; font-weight: 600; letter-spacing: -.01em; display: flex; align-items: center; gap: var(--s2); }
+        .mu-sec-title .icon { width: 16px; height: 16px; color: var(--accent-2); }
+        html[data-theme="light"] .mu-sec-title .icon { color: color-mix(in srgb, var(--accent) 70%, #000); }
+        .mu-sec-nav { margin-left: auto; display: flex; gap: var(--s1); }
+
+        .mu-rail { display: flex; gap: var(--s4); overflow-x: auto; padding: var(--s1); scroll-behavior: smooth; scrollbar-width: none; }
+        .mu-rail::-webkit-scrollbar { display: none; }
+        .mu-card { flex: none; width: 152px; cursor: pointer; }
+        .mu-cover { position: relative; width: 152px; height: 152px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; color: rgba(255,255,255,.85); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+        .mu-cover .icon { width: 30px; height: 30px; opacity: .55; }
+        .mu-cover .mu-play-badge { position: absolute; right: 8px; bottom: 8px; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; opacity: 0; transform: translateY(6px); transition: opacity .18s ease, transform .18s ease; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+        .mu-cover .mu-play-badge .icon { width: 18px; height: 18px; opacity: 1; margin-left: 2px; }
+        .mu-card:hover .mu-play-badge { opacity: 1; transform: translateY(0); }
+        .mu-card-title { margin-top: var(--s2); font-size: 13.5px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mu-card-sub { font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mu-card.playing .mu-card-title { color: var(--accent-2); }
+        html[data-theme="light"] .mu-card.playing .mu-card-title { color: color-mix(in srgb, var(--accent) 70%, #000); }
+
+        /* search view */
+        .mu-search { position: relative; display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s4); height: 50px; border-radius: var(--pill); background: var(--surface-2); border: 1px solid transparent; margin-bottom: var(--s6); transition: border-color .15s ease, background .15s ease; }
+        .mu-search:focus-within { border-color: var(--accent); background: var(--surface-3); }
+        .mu-search .icon { width: 20px; height: 20px; color: var(--text-3); flex: none; }
+        .mu-search input { flex: 1; min-width: 0; background: none; border: none; outline: none; color: var(--text); font: inherit; font-size: 15px; }
+        .mu-search input::placeholder { color: var(--text-3); }
+        .mu-sub { margin-bottom: var(--s6); }
+        .mu-sub-title { font-size: 15px; font-weight: 600; margin: 0 var(--s1) var(--s3); }
+        .mu-artist-card { flex: none; width: 112px; text-align: center; cursor: pointer; }
+        .mu-avatar { width: 92px; height: 92px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.85); overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+        .mu-avatar .icon { width: 26px; height: 26px; opacity: .55; }
+        .mu-artist-card .mu-card-sub { margin-top: var(--s2); }
+
+        .mu-list { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+        .mu-row { display: flex; align-items: center; gap: var(--s4); padding: var(--s2) var(--s3); border-radius: 12px; cursor: pointer; transition: background .15s ease; }
+        .mu-row:hover { background: var(--surface-2); }
+        .mu-row.playing { background: var(--accent-soft); }
+        .mu-row .mu-thumb { flex: none; width: 44px; height: 44px; border-radius: 9px; display: grid; place-items: center; color: rgba(255,255,255,.85); overflow: hidden; }
+        .mu-row .mu-thumb .icon { width: 18px; height: 18px; opacity: .6; }
+        .mu-row-meta { flex: 1; min-width: 0; }
+        .mu-row-title { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: var(--s2); }
+        .mu-row.playing .mu-row-title { color: var(--accent-2); }
+        html[data-theme="light"] .mu-row.playing .mu-row-title { color: color-mix(in srgb, var(--accent) 70%, #000); }
+        .mu-row-sub { font-size: 13px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mu-row-dur { flex: none; font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+        .mu-exp { flex: none; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 3px; background: var(--surface-3); color: var(--text-3); font-size: 9px; font-weight: 700; }
+
+        .mu-empty { padding: var(--s7) var(--s3); text-align: center; color: var(--text-3); }
+        .mu-empty .icon { width: 42px; height: 42px; opacity: .4; margin-bottom: var(--s3); }
+        .mu-empty h3 { color: var(--text-2); font-size: 15px; font-weight: 600; margin-bottom: var(--s1); }
+
+        /* detail (album / single) */
+        .mu-back { display: inline-flex; align-items: center; gap: var(--s2); margin-bottom: var(--s5); border: none; background: none; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; padding: var(--s1) var(--s2); border-radius: var(--pill); transition: color .15s ease; }
+        .mu-back:hover { color: var(--text); }
+        .mu-back .icon { width: 18px; height: 18px; }
+        .mu-dh { display: flex; gap: var(--s6); margin-bottom: var(--s7); }
+        .mu-dh-cover { flex: none; width: 196px; height: 196px; border-radius: 14px; overflow: hidden; display: grid; place-items: center; color: rgba(255,255,255,.85); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+        .mu-dh-cover .icon { width: 44px; height: 44px; opacity: .5; }
+        .mu-dh-info { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+        .mu-kicker { font-size: 12px; font-weight: 600; letter-spacing: .01em; color: var(--text-3); }
+        .mu-dh-title { font-size: 40px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; margin: var(--s2) 0; }
+        .mu-dh-artist { font-size: 15px; font-weight: 600; color: var(--text); }
+        .mu-dh-meta { margin-top: var(--s2); font-size: 13px; color: var(--text-3); }
+        .mu-actions { display: flex; gap: var(--s3); margin-top: var(--s5); }
+        .mu-btn { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s5); border: none; border-radius: var(--pill); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: filter .15s ease, background .15s ease; }
+        .mu-btn .icon { width: 17px; height: 17px; }
+        .mu-btn.primary { background: var(--accent); color: var(--on-accent); }
+        .mu-btn.primary:hover { filter: brightness(1.08); }
+        .mu-btn.ghost { background: var(--surface-2); color: var(--text); }
+        .mu-btn.ghost:hover { background: var(--surface-3); }
+
+        .mu-tl { margin-top: var(--s2); }
+        .mu-tl-head { display: grid; grid-template-columns: 28px 1fr auto; gap: var(--s4); align-items: center; padding: 0 var(--s3) var(--s2); border-bottom: 1px solid var(--border); color: var(--text-3); font-size: 12px; }
+        .mu-tl-head .icon { width: 15px; height: 15px; }
+        .mu-tr { display: grid; grid-template-columns: 28px 1fr auto; gap: var(--s4); align-items: center; padding: var(--s2) var(--s3); border-radius: 10px; cursor: pointer; transition: background .15s ease; }
+        .mu-tr:hover { background: var(--surface-2); }
+        .mu-tr.playing { background: var(--accent-soft); }
+        .mu-tr-no { color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; }
+        .mu-tr:hover .mu-tr-no { color: var(--text); }
+        .mu-tr-main { min-width: 0; }
+        .mu-tr-title { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: var(--s2); }
+        .mu-tr.playing .mu-tr-title { color: var(--accent-2); }
+        html[data-theme="light"] .mu-tr.playing .mu-tr-title { color: color-mix(in srgb, var(--accent) 70%, #000); }
+        .mu-tr-sub { font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mu-tr-dur { color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+        .mu-tl-empty { padding: var(--s6) var(--s3); color: var(--text-3); font-size: 13px; }
+
+        /* bottom player */
+        .mu-player { position: relative; flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s4); height: 78px; padding: 0 var(--s5); background: var(--surface-2); border-top: 1px solid var(--border); }
+        .mu-player-prog { position: absolute; left: 0; right: 0; top: 0; height: 3px; }
+        .mu-player-prog .mu-bar { position: absolute; inset: 0; cursor: pointer; touch-action: none; }
+        .mu-player-prog .mu-bar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: var(--accent); transition: width .2s linear; }
+        .mu-np { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+        .mu-np .mu-thumb { width: 50px; height: 50px; border-radius: 9px; }
+        .mu-np-meta { min-width: 0; }
+        .mu-np-title { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mu-np-artist { font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mu-like { flex: none; }
+
+        .mu-transport { display: flex; align-items: center; gap: var(--s2); }
+        .mu-cbtn { display: grid; place-items: center; width: 34px; height: 34px; border: none; border-radius: 50%; background: none; color: var(--text-3); cursor: pointer; transition: background .15s ease, color .15s ease; }
+        .mu-cbtn:hover { background: var(--surface-3); color: var(--text); }
+        .mu-cbtn.on { color: var(--accent-2); }
+        html[data-theme="light"] .mu-cbtn.on { color: color-mix(in srgb, var(--accent) 70%, #000); }
+        .mu-cbtn .icon { width: 18px; height: 18px; }
+        .mu-playbtn { width: 46px; height: 46px; background: var(--text); color: var(--surface); }
+        .mu-playbtn:hover { background: var(--text); color: var(--surface); filter: brightness(.92); }
+        .mu-playbtn .icon { width: 20px; height: 20px; }
+
+        .mu-right { display: flex; align-items: center; justify-content: flex-end; gap: var(--s3); color: var(--text-3); }
+        .mu-time { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .mu-vol { display: flex; align-items: center; gap: var(--s2); width: 110px; }
+        .mu-vol .icon { width: 18px; height: 18px; flex: none; }
+        .mu-vol-bar { position: relative; flex: 1; height: 5px; border-radius: var(--pill); background: var(--surface-3); cursor: pointer; touch-action: none; }
+        .mu-vol-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 75%; border-radius: var(--pill); background: var(--text-2); }
+
+        /* real artwork layered over the gradient placeholder */
+        .mu-cover, .mu-dh-cover, .mu-avatar, .mu-row .mu-thumb, .mu-np .mu-thumb { position: relative; }
+        .mu-cover > img, .mu-dh-cover > img, .mu-avatar > img, .mu-row .mu-thumb > img, .mu-np .mu-thumb > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .mu-cover .mu-play-badge { z-index: 2; }
+        .mu-dh-cover.round { border-radius: 50%; }
+        .mu-state { padding: var(--s7) var(--s3); text-align: center; color: var(--text-3); font-size: 14px; }
+
+        /* sidebar head + collapse */
+        .mu-side-head { display: flex; align-items: center; justify-content: space-between; }
+        .mu-app.sb-hidden { grid-template-columns: 0 minmax(0, 1fr); }
+        .mu-side { min-width: 0; }
+        .sb-hidden .mu-side { visibility: hidden; overflow: hidden; }
+        .mu-sb-open { display: none; }
+        .sb-hidden .mu-sb-open { display: grid; }
+
+        /* sidebar playlists */
+        .mu-pl-list { display: flex; flex-direction: column; gap: 1px; }
+        .mu-pl { display: flex; align-items: center; gap: var(--s2); width: 100%; padding: var(--s2) var(--s3); border: none; border-radius: var(--pill); background: none; color: var(--text-2); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; transition: background .12s ease, color .12s ease; }
+        .mu-pl .icon { width: 16px; height: 16px; flex: none; }
+        .mu-pl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mu-pl:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); }
+        .mu-pl.active { background: var(--accent); color: var(--on-accent); }
+
+        /* clickable title / artist in the now-playing bar */
+        .mu-link { cursor: pointer; }
+        .mu-link:hover { text-decoration: underline; }
+        .mu-np-title .mu-link:hover { color: var(--text); }
+
+        /* add-to-playlist button on rows */
+        .mu-row .mu-add { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: none; border-radius: 50%; background: none; color: var(--text-3); cursor: pointer; opacity: 0; transition: opacity .12s ease, background .12s ease, color .12s ease; }
+        .mu-row:hover .mu-add { opacity: 1; }
+        .mu-row .mu-add:hover { background: var(--surface-3); color: var(--text); }
+        .mu-add .icon { width: 15px; height: 15px; }
+        .mu-tr-del { border: none; background: none; color: var(--text-3); cursor: pointer; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; opacity: 0; }
+        .mu-tr:hover .mu-tr-del { opacity: 1; }
+        .mu-tr-del:hover { background: var(--surface-3); color: var(--text); }
+        .mu-tr-del .icon { width: 14px; height: 14px; }
+        .mu-tr.scroll-hit { animation: mu-hit 1.6s ease; }
+        @keyframes mu-hit { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
+
+        /* popup menu (add to playlist) */
+        .mu-menu { position: fixed; z-index: 50; min-width: 190px; max-height: 280px; overflow-y: auto; padding: var(--s1); border-radius: 14px; background: var(--pill-bg); backdrop-filter: blur(14px); box-shadow: var(--shadow); border: 1px solid var(--border); }
+        .mu-menu button { display: flex; align-items: center; gap: var(--s2); width: 100%; padding: var(--s2) var(--s3); border: none; background: none; color: var(--text); font: inherit; font-size: 13px; text-align: left; border-radius: 10px; cursor: pointer; }
+        .mu-menu button:hover { background: var(--surface-2); }
+        .mu-menu button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mu-menu .icon { width: 15px; height: 15px; flex: none; color: var(--text-3); }
+        .mu-menu-sep { height: 1px; margin: var(--s1) var(--s2); background: var(--border); }
+
+        /* name modal */
+        .mu-modal-back { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, .45); }
+        .mu-modal { width: 320px; max-width: 90vw; padding: var(--s5); border-radius: 18px; background: var(--surface-2); box-shadow: var(--shadow); }
+        .mu-modal h3 { font-size: 16px; font-weight: 600; margin-bottom: var(--s3); }
+        .mu-modal input { width: 100%; height: 40px; padding: 0 var(--s3); border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; outline: none; }
+        .mu-modal input:focus { border-color: var(--accent); }
+        .mu-modal-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s4); }
+
+        /* toast */
+        .mu-toast { position: fixed; left: 50%; bottom: 94px; transform: translateX(-50%); z-index: 70; padding: var(--s2) var(--s4); border-radius: var(--pill); background: var(--pill-bg); backdrop-filter: blur(14px); box-shadow: var(--shadow); color: var(--text); font-size: 13px; opacity: 0; transition: opacity .2s ease; pointer-events: none; white-space: nowrap; }
+        .mu-toast.show { opacity: 1; }
+
+        @media (max-width: 760px) {
+            .mu-app { grid-template-columns: 1fr; }
+            .mu-side { display: none; }
+            .mu-right .mu-vol { display: none; }
+            .mu-dh { flex-direction: column; gap: var(--s4); }
+            .mu-dh-title { font-size: 30px; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+    </style>
+</head>
+
+<body class="music">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+        <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></symbol>
+        <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" /></symbol>
+        <symbol id="i-library" viewBox="0 0 24 24"><path d="M21 15V6" /><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" /><path d="M12 12H3" /><path d="M16 6H3" /><path d="M12 18H3" /></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
+        <symbol id="i-skip-back" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20" /><line x1="5" x2="5" y1="19" y2="5" /></symbol>
+        <symbol id="i-skip-forward" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4" /><line x1="19" x2="19" y1="5" y2="19" /></symbol>
+        <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" /><path d="m18 2 4 4-4 4" /><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2" /><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" /><path d="m18 14 4 4-4 4" /></symbol>
+        <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" /></symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /></symbol>
+        <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01" /><path d="M3 18h.01" /><path d="M3 6h.01" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M8 6h13" /></symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14" /></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></symbol>
+        <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+        <symbol id="i-panel-left" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+    </svg>
+
+    <div class="mu-app">
+        <aside class="mu-side">
+            <div class="mu-side-head">
+                <div class="mu-wordmark">Music</div>
+                <button class="mu-icon-btn" id="sbHide" title="Collapse sidebar" aria-label="Collapse sidebar"><svg class="icon" aria-hidden="true"><use href="#i-panel-left" /></svg></button>
+            </div>
+            <nav class="mu-nav" id="nav">
+                <button class="mu-nav-btn active" data-view="browse"><svg class="icon" aria-hidden="true"><use href="#i-flame" /></svg>Browse</button>
+                <button class="mu-nav-btn" data-view="search"><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>Search</button>
+                <button class="mu-nav-btn" data-view="library"><svg class="icon" aria-hidden="true"><use href="#i-library" /></svg>Your Library</button>
+            </nav>
+            <div class="mu-side-label">Playlists</div>
+            <div class="mu-pl-list" id="plList"></div>
+            <div class="mu-side-note" id="plEmpty">Create your first playlist</div>
+            <button class="mu-newlist" id="newList"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>New Playlist</button>
+        </aside>
+
+        <main class="mu-main">
+            <div class="mu-topbar">
+                <button class="mu-icon-btn mu-sb-open" id="sbShow" title="Show sidebar" aria-label="Show sidebar"><svg class="icon" aria-hidden="true"><use href="#i-panel-left" /></svg></button>
+                <span class="mu-spacer"></span>
+            </div>
+
+            <p class="mu-beta-note"><b>Beta</b> — live search and playback through the paroxysm music proxy. Audio is routed through the proxy, so the first play of a track may take a moment to buffer.</p>
+
+            <!-- Browse -->
+            <div id="view-browse">
+                <section class="mu-sec" data-row="New albums"></section>
+                <section class="mu-sec" data-row="Top Hits"></section>
+            </div>
+
+            <!-- Search -->
+            <div id="view-search" hidden>
+                <label class="mu-search">
+                    <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+                    <input id="q" type="text" placeholder="Search songs, artists, albums…" autocomplete="off" spellcheck="false" aria-label="Search music">
+                </label>
+                <div id="searchResults"></div>
+            </div>
+
+            <!-- Library -->
+            <div id="view-library" hidden>
+                <div class="mu-empty">
+                    <svg class="icon" aria-hidden="true"><use href="#i-library" /></svg>
+                    <h3>Your library is empty</h3>
+                    <div>Liked songs and playlists will show up here.</div>
+                </div>
+            </div>
+
+            <!-- Album / single detail -->
+            <div id="view-detail" hidden></div>
+        </main>
+    </div>
+
+    <footer class="mu-player" id="player" aria-label="Now playing">
+        <div class="mu-player-prog"><div class="mu-bar" id="bar"><div class="mu-bar-fill" id="fill"></div></div></div>
+        <div class="mu-np">
+            <div class="mu-thumb" id="npArt"><svg class="icon" aria-hidden="true"><use href="#i-music" /></svg></div>
+            <div class="mu-np-meta">
+                <div class="mu-np-title" id="npTitle">Nothing playing</div>
+                <div class="mu-np-artist" id="npArtist">Pick a track to start</div>
+            </div>
+            <button class="mu-cbtn mu-like" id="like" title="Like" aria-label="Like"><svg class="icon" aria-hidden="true"><use href="#i-heart" /></svg></button>
+            <button class="mu-cbtn" id="addPl" title="Add to playlist" aria-label="Add to playlist"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg></button>
+        </div>
+        <div class="mu-transport">
+            <button class="mu-cbtn" id="shuffle" title="Shuffle" aria-label="Shuffle"><svg class="icon" aria-hidden="true"><use href="#i-shuffle" /></svg></button>
+            <button class="mu-cbtn" id="prev" title="Previous" aria-label="Previous"><svg class="icon" aria-hidden="true"><use href="#i-skip-back" /></svg></button>
+            <button class="mu-cbtn mu-playbtn" id="toggle" title="Play/pause" aria-label="Play or pause"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg></button>
+            <button class="mu-cbtn" id="next" title="Next" aria-label="Next"><svg class="icon" aria-hidden="true"><use href="#i-skip-forward" /></svg></button>
+            <button class="mu-cbtn" id="repeat" title="Repeat" aria-label="Repeat"><svg class="icon" aria-hidden="true"><use href="#i-repeat" /></svg></button>
+        </div>
+        <div class="mu-right">
+            <span class="mu-time"><span id="cur">0:00</span> / <span id="dur">0:00</span></span>
+            <button class="mu-icon-btn" title="Queue" aria-label="Queue"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></button>
+            <div class="mu-vol"><svg class="icon" aria-hidden="true"><use href="#i-volume" /></svg><div class="mu-vol-bar" id="volBar"><div class="mu-vol-fill" id="volFill"></div></div></div>
+        </div>
+    </footer>
+
+    <script>
+        (() => {
+            const inShell = window.parent !== window;
+            const shell = msg => { if (inShell) { try { window.parent.postMessage(msg, location.origin); } catch {} } };
+            shell({ type: "paroxysm-title", title: "Music" });
+
+            // The paroxysm music worker (worker-music/), which reverse-proxies to the x8music
+            // backend and hides its real host. JSON calls go through the shell's Scramjet
+            // bridge (window.parent.paroxysm.fetch), like the AI page; audio uses an <audio>
+            // src pointed at the worker directly (ranged). Endpoints:
+            //   browse  -> GET ${MUSIC_API}/api/music/browse
+            //   search  -> GET ${MUSIC_API}/api/music/search?q=
+            //   album   -> GET ${MUSIC_API}/api/music/album/:id
+            //   stream  -> ${MUSIC_API}/api/music/stream?id=… (ranged audio)
+            // Empty string keeps the page on the sample data below (offline preview).
+            const MUSIC_API = "https://paroxysm-music.fsysrblx.workers.dev";
+
+            const el = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+            const use = n => `<svg class="icon" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+            const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+            const fmt = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+            const hash = key => { let h = 0; for (const c of String(key)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+            const grad = key => { const h = hash(key), a = h % 360, b = (a + 45 + h % 70) % 360; return `linear-gradient(135deg, hsl(${a} 58% 44%), hsl(${b} 62% 30%))`; };
+            const imgTag = u => u ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+
+            const MUSIC = MUSIC_API.replace(/\/+$/, "");
+            const bridge = () => { try { return (window.parent !== window ? window.parent.paroxysm : window.paroxysm) || null; } catch { return null; } };
+            async function api(path) {
+                const b = bridge(), url = MUSIC + path;
+                const res = b?.fetch ? await b.fetch(url) : await fetch(url);
+                if (!res || !res.ok) throw new Error("HTTP " + (res ? res.status : "?"));
+                return res.json();
+            }
+            const streamUrl = t => `${MUSIC}/api/music/stream?id=${encodeURIComponent(t.id)}&source=${encodeURIComponent(t.source || "ytm")}&title=${encodeURIComponent(t.title || "")}&artist=${encodeURIComponent(t.artist || "")}&duration=${t.duration || 0}`;
+            const keyOf = t => (t.source || "") + ":" + t.id;
+
+            /* ---- view switching ---- */
+            const views = { browse: document.getElementById("view-browse"), search: document.getElementById("view-search"), library: document.getElementById("view-library"), detail: document.getElementById("view-detail") };
+            const navBtns = [...document.querySelectorAll(".mu-nav-btn")];
+            let lastView = "browse";
+            function setView(name, remember) {
+                if (remember && views[name] && name !== "detail") lastView = name;
+                for (const [k, v] of Object.entries(views)) v.hidden = k !== name;
+                navBtns.forEach(b => b.classList.toggle("active", b.dataset.view === name));
+                document.querySelectorAll(".mu-pl").forEach(p => p.classList.remove("active"));
+                if (name === "search") document.getElementById("q").focus();
+            }
+            navBtns.forEach(b => b.addEventListener("click", () => setView(b.dataset.view, true)));
+
+            /* ---- sidebar collapse (like the AI page) ---- */
+            const app = document.querySelector(".mu-app");
+            const sbShow = document.getElementById("sbShow");
+            const SB_KEY = "paroxysm:music:sidebar";
+            function setSidebar(collapsed) {
+                app.classList.toggle("sb-hidden", collapsed);
+                try { localStorage.setItem(SB_KEY, collapsed ? "1" : "0"); } catch {}
+            }
+            document.getElementById("sbHide").addEventListener("click", () => setSidebar(true));
+            sbShow.addEventListener("click", () => setSidebar(false));
+            try { setSidebar(localStorage.getItem(SB_KEY) === "1"); } catch { setSidebar(false); }
+
+            /* ---- clickable artist / title helpers ---- */
+            function splitArtists(s) { return String(s || "").split(/\s*(?:,|&|\/|feat\.|ft\.|、|;)\s*/i).map(x => x.trim()).filter(Boolean); }
+            function renderArtistLinks(container, artistStr) {
+                container.replaceChildren();
+                const names = splitArtists(artistStr);
+                if (!names.length) { container.textContent = artistStr || ""; return; }
+                names.forEach((name, i) => {
+                    if (i) container.append(document.createTextNode(", "));
+                    const a = el("span", "mu-link"); a.textContent = name; a.title = "Go to artist"; a.addEventListener("click", () => openArtistByName(name)); container.append(a);
+                });
+            }
+            async function openArtistByName(name) {
+                try { const r = await api(`/api/music/lookup/artist?name=${encodeURIComponent(name)}`); if (r && r.id) return openArtist(r.id); } catch {}
+                setView("search", true); const qi = document.getElementById("q"); qi.value = name; doSearch(name);
+            }
+            async function openAlbumForTrack(t) {
+                if (t.albumId) return openAlbum(t.albumId, false, t.title);
+                try {
+                    const r = await api(`/api/music/lookup/album?artist=${encodeURIComponent(t.artist || "")}&title=${encodeURIComponent(t.album || t.title || "")}`);
+                    if (r && r.id) return openAlbum(r.id, false, t.title);
+                } catch {}
+                toast("No album page found for this track");
+            }
+
+            /* ---- cards ---- */
+            function albumCard(a) {
+                const card = el("div", "mu-card");
+                card.dataset.albumId = a.id;
+                card.innerHTML =
+                    `<div class="mu-cover" style="background:${grad(a.id + (a.title || ""))}">${use("music")}${imgTag(a.cover)}<span class="mu-play-badge">${use("play")}</span></div>` +
+                    `<div class="mu-card-title">${esc(a.title)}</div><div class="mu-card-sub">${esc(a.artist && a.artist.name || "")}</div>`;
+                card.querySelector(".mu-play-badge").addEventListener("click", e => { e.stopPropagation(); openAlbum(a.id, true); });
+                card.addEventListener("click", () => openAlbum(a.id));
+                return card;
+            }
+            function trackCard(t, listRef) {
+                const card = el("div", "mu-card");
+                card.dataset.key = keyOf(t);
+                card.innerHTML =
+                    `<div class="mu-cover" style="background:${grad(t.title + t.artist)}">${use("music")}${imgTag(t.artwork)}<span class="mu-play-badge">${use("play")}</span></div>` +
+                    `<div class="mu-card-title">${esc(t.title)}</div><div class="mu-card-sub">${esc(t.artist)}</div>`;
+                card.addEventListener("click", () => playFrom(listRef, listRef.indexOf(t)));
+                return card;
+            }
+            function artistCard(ar) {
+                const c = el("div", "mu-artist-card");
+                c.innerHTML = `<div class="mu-avatar" style="background:${grad("artist" + ar.id)}">${use("users")}${imgTag(ar.picture)}</div><div class="mu-card-sub">${esc(ar.name)}</div>`;
+                c.addEventListener("click", () => openArtist(ar.id));
+                return c;
+            }
+            function trackRow(t, listRef, onDel) {
+                const row = el("div", "mu-row");
+                row.dataset.key = keyOf(t);
+                row.innerHTML = `<div class="mu-thumb" style="background:${grad(t.title + t.artist)}">${use("music")}${imgTag(t.artwork)}</div><div class="mu-row-meta"><div class="mu-row-title">${esc(t.title)}${t.explicit ? '<span class="mu-exp">E</span>' : ""}</div><div class="mu-row-sub">${esc(t.artist)}</div></div><div class="mu-row-dur">${t.duration ? fmt(t.duration) : ""}</div>`;
+                const add = el("button", "mu-add"); add.title = "Add to playlist"; add.innerHTML = use("plus");
+                add.addEventListener("click", e => { e.stopPropagation(); openAddMenu(t, add); });
+                row.append(add);
+                if (onDel) { const del = el("button", "mu-tr-del"); del.title = "Remove"; del.innerHTML = use("x"); del.addEventListener("click", e => { e.stopPropagation(); onDel(t); }); row.append(del); }
+                row.addEventListener("click", () => playFrom(listRef, listRef.indexOf(t)));
+                return row;
+            }
+            function rail(nodes) { const r = el("div", "mu-rail"); nodes.forEach(n => r.append(n)); return r; }
+            function section(title, bodyNode) { const s = el("section", "mu-sec"); const h = el("div", "mu-sec-head"); h.innerHTML = `<span class="mu-sec-title">${esc(title)}</span>`; s.append(h, bodyNode); return s; }
+            function stateEl(msg) { const d = el("div", "mu-state"); d.textContent = msg; return d; }
+            function backTo(view) { const b = el("button", "mu-back"); b.innerHTML = use("chevron-left") + "Back"; b.addEventListener("click", () => setView(view)); return b; }
+
+            /* ---- browse ---- */
+            const GENRES = { hits: "Top Hits", pop: "Pop", hiphop: "Hip-Hop", rnb: "R&B", indie: "Indie", rock: "Rock", electronic: "Electronic", latin: "Latin", kpop: "K-Pop", chill: "Chill" };
+            const browseView = document.getElementById("view-browse");
+            async function loadBrowse() {
+                browseView.replaceChildren(stateEl("Loading…"));
+                try {
+                    const data = await api("/api/music/browse");
+                    browseView.replaceChildren();
+                    const albums = (data.albums || []).filter(a => a && a.id);
+                    if (albums.length) browseView.append(section("New albums", rail(albums.map(albumCard))));
+                    for (const [k, label] of Object.entries(GENRES)) {
+                        const tracks = ((data.rows && data.rows[k]) || []).filter(t => t && t.id);
+                        if (tracks.length) browseView.append(section(label, rail(tracks.map(t => trackCard(t, tracks)))));
+                    }
+                    if (!browseView.children.length) browseView.append(stateEl("Nothing to show right now."));
+                    markPlaying();
+                } catch (e) {
+                    browseView.replaceChildren(stateEl("Couldn't reach the music service. Check back in a moment."));
+                }
+            }
+
+            /* ---- album / artist detail ---- */
+            const detail = document.getElementById("view-detail");
+            function albumType(a) { const t = String(a.type || "").toUpperCase(); const n = a.numberOfTracks || 0; return t.includes("SINGLE") || n === 1 ? "Single" : t.includes("EP") ? "EP" : "Album"; }
+            async function openAlbum(id, play, scrollTitle) {
+                setView("detail");
+                detail.replaceChildren(stateEl("Loading…"));
+                try {
+                    const { album, tracks } = await api(`/api/music/album/${id}`);
+                    const list = (tracks || []).map(t => ({ ...t }));
+                    const total = list.reduce((s, t) => s + (t.duration || 0), 0);
+                    const year = (album.releaseDate || "").slice(0, 4);
+                    const meta = [year, `${list.length} track${list.length === 1 ? "" : "s"}`, total ? fmt(total) : ""].filter(Boolean).join(" · ");
+                    detail.replaceChildren();
+                    const dh = el("div", "mu-dh");
+                    dh.innerHTML =
+                        `<div class="mu-dh-cover" style="background:${grad(album.id + (album.title || ""))}">${use("music")}${imgTag(album.cover)}</div>` +
+                        `<div class="mu-dh-info"><div class="mu-kicker">${albumType(album)}</div><h1 class="mu-dh-title">${esc(album.title)}</h1>` +
+                        `<div class="mu-dh-artist">${esc(album.artist && album.artist.name || "")}</div><div class="mu-dh-meta">${esc(meta)}</div>` +
+                        `<div class="mu-actions"><button class="mu-btn primary" data-act="play">${use("play")}Play</button>` +
+                        `<button class="mu-btn ghost" data-act="shuffle">${use("shuffle")}Shuffle</button>` +
+                        `<button class="mu-btn ghost" data-act="queue">${use("list")}Add to queue</button></div>`;
+                    dh.querySelector('[data-act="play"]').addEventListener("click", () => list.length && playFrom(list, 0));
+                    dh.querySelector('[data-act="shuffle"]').addEventListener("click", () => { if (!list.length) return; const s = list.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]); playFrom(s, 0); });
+                    dh.querySelector('[data-act="queue"]').addEventListener("click", () => { queue = queue.concat(list); });
+                    const tl = el("div", "mu-tl");
+                    const head = el("div", "mu-tl-head"); head.innerHTML = `<span>#</span><span>Title</span>${use("clock")}`; tl.append(head);
+                    if (!list.length) { const em = el("div", "mu-tl-empty"); em.textContent = "No tracks to show."; tl.append(em); }
+                    let hit = null;
+                    list.forEach((t, i) => {
+                        const tr = el("div", "mu-tr"); tr.dataset.key = keyOf(t);
+                        tr.innerHTML = `<div class="mu-tr-no">${i + 1}</div><div class="mu-tr-main"><div class="mu-tr-title">${esc(t.title)}${t.explicit ? '<span class="mu-exp">E</span>' : ""}</div><div class="mu-tr-sub">${esc(t.artist)}</div></div><div class="mu-tr-dur">${t.duration ? fmt(t.duration) : ""}</div>`;
+                        tr.addEventListener("click", () => playFrom(list, i));
+                        if (scrollTitle && !hit && t.title.toLowerCase() === String(scrollTitle).toLowerCase()) hit = tr;
+                        tl.append(tr);
+                    });
+                    detail.append(backTo(lastView), dh, tl);
+                    detail.parentElement.scrollTop = 0;
+                    markPlaying();
+                    if (hit) { hit.classList.add("scroll-hit"); hit.scrollIntoView({ block: "center" }); }
+                    if (play && list.length) playFrom(list, 0);
+                    api(`/api/music/album/${id}/similar`).then(r => {
+                        const recs = (r.albums || []).filter(a => a && a.id);
+                        if (recs.length) detail.append(section("You might also like", rail(recs.map(albumCard))));
+                    }).catch(() => {});
+                } catch (e) {
+                    detail.replaceChildren(backTo(lastView), stateEl("Couldn't load this album."));
+                }
+            }
+            async function openArtist(id) {
+                setView("detail");
+                detail.replaceChildren(stateEl("Loading…"));
+                try {
+                    const { artist, albums, eps, tracks } = await api(`/api/music/artist/${id}`);
+                    const top = (tracks || []).map(t => ({ ...t }));
+                    detail.replaceChildren();
+                    const dh = el("div", "mu-dh");
+                    dh.innerHTML =
+                        `<div class="mu-dh-cover round" style="background:${grad("artist" + artist.id)}">${use("users")}${imgTag(artist.picture)}</div>` +
+                        `<div class="mu-dh-info"><div class="mu-kicker">Artist</div><h1 class="mu-dh-title">${esc(artist.name)}</h1>` +
+                        `<div class="mu-actions"><button class="mu-btn primary" data-act="play">${use("play")}Play</button>` +
+                        `<button class="mu-btn ghost" data-act="shuffle">${use("shuffle")}Shuffle</button></div></div>`;
+                    dh.querySelector('[data-act="play"]').addEventListener("click", () => top.length && playFrom(top, 0));
+                    dh.querySelector('[data-act="shuffle"]').addEventListener("click", () => { if (!top.length) return; const s = top.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]); playFrom(s, 0); });
+                    detail.append(backTo(lastView), dh);
+                    if (top.length) { const list = el("div", "mu-list"); top.slice(0, 10).forEach(t => list.append(trackRow(t, top))); detail.append(section("Popular", list)); }
+                    const al = (albums || []).filter(a => a && a.id); if (al.length) detail.append(section("Albums", rail(al.map(albumCard))));
+                    const ep = (eps || []).filter(a => a && a.id); if (ep.length) detail.append(section("Singles & EPs", rail(ep.map(albumCard))));
+                    detail.parentElement.scrollTop = 0;
+                    markPlaying();
+                } catch (e) {
+                    detail.replaceChildren(backTo(lastView), stateEl("Couldn't load this artist."));
+                }
+            }
+
+            /* ---- player + queue: fully proxied audio (MSE progressive + prefetch + near-gapless) ---- */
+            const newAudio = () => { const a = new Audio(); a.preload = "auto"; a.volume = .75; return a; };
+            const players = [newAudio(), newAudio()];
+            let ai = 0;                       // index of the active element
+            const active = () => players[ai];
+            const idle = () => players[ai ^ 1];
+            let queue = [], cur = null, playing = false, loadToken = 0, volume = .75;
+            let nextReady = null;             // { key } the idle element is preloaded with
+            const media = new Map();          // track key -> Promise<objectURL of the full blob>
+
+            const npArt = document.getElementById("npArt"), npTitle = document.getElementById("npTitle"), npArtist = document.getElementById("npArtist");
+            const toggleBtn = document.getElementById("toggle"), toggleUse = toggleBtn.querySelector("use");
+            const fill = document.getElementById("fill"), curEl = document.getElementById("cur"), durEl = document.getElementById("dur");
+            const volFill = document.getElementById("volFill");
+
+            const once = (t, ev) => new Promise(res => t.addEventListener(ev, res, { once: true }));
+            // the backend labels everything audio/webm, but catalogue tracks are often MP4/M4A: trust the bytes, not the header
+            function sniffType(b) {
+                if (b.length >= 4 && b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3) return "audio/webm";
+                const s = n => String.fromCharCode(...b.slice(n, n + 4));
+                if (b.length >= 8 && s(4) === "ftyp") return "audio/mp4";
+                if (b.length >= 4 && s(0) === "OggS") return "audio/ogg";
+                if (b.length >= 3 && String.fromCharCode(b[0], b[1], b[2]) === "ID3") return "audio/mpeg";
+                return "";
+            }
+            const headOf = (chunks, n) => { const out = new Uint8Array(n); let o = 0; for (const c of chunks) { const take = Math.min(c.length, n - o); out.set(c.subarray(0, take), o); o += take; if (o >= n) break; } return out.subarray(0, o); };
+            const streamRes = track => { const b = bridge(), url = streamUrl(track); return b && b.fetch ? b.fetch(url) : fetch(url); };
+            const cacheBlob = (track, parts, type) => { const url = URL.createObjectURL(new Blob(parts, { type })); media.set(keyOf(track), Promise.resolve(url)); return url; };
+            function fetchBlobUrl(track) {
+                const k = keyOf(track);
+                if (media.has(k)) return media.get(k);
+                const p = (async () => {
+                    const res = await streamRes(track);
+                    if (!res || !res.ok) throw new Error("HTTP " + (res ? res.status : "?"));
+                    const blob = await res.blob();
+                    const type = sniffType(new Uint8Array(await blob.slice(0, 16).arrayBuffer())) || "audio/mp4";
+                    return URL.createObjectURL(new Blob([blob], { type }));
+                })();
+                media.set(k, p);
+                p.catch(() => media.delete(k)); // let a failed fetch be retried later
+                return p;
+            }
+            async function startPlay(a) {
+                try { await a.play(); }
+                catch (e) { if (e && e.name === "NotAllowedError") { playing = false; setToggle(); return; } throw e; } // autoplay blocked: user presses play
+            }
+            // WebM only: progressive MediaSource playback that starts once ~64 KB is buffered
+            function mseFrom(a, track, token, reader, chunks) {
+                return new Promise((resolve, reject) => {
+                    const ms = new MediaSource(), ac = new AbortController();
+                    let settled = false, stop = false;
+                    const done = () => { clearTimeout(timer); ac.abort(); };
+                    const fail = e => { stop = true; if (!settled) { settled = true; done(); reject(e); } };
+                    const timer = setTimeout(() => fail(new Error("mse timeout")), 15000);
+                    a.addEventListener("error", () => fail(new Error("media error " + (a.error && a.error.code))), { signal: ac.signal });
+                    a.src = URL.createObjectURL(ms);
+                    ms.addEventListener("sourceopen", async () => {
+                        try {
+                            const sb = ms.addSourceBuffer('audio/webm; codecs="opus"');
+                            const append = async buf => { if (sb.updating) await once(sb, "updateend"); sb.appendBuffer(buf); await once(sb, "updateend"); };
+                            let started = false, buffered = 0;
+                            const tryStart = async () => { if (started) return; started = true; await startPlay(a); if (!settled) { settled = true; done(); resolve(); } };
+                            for (const c of chunks) { if (stop) return; await append(c); buffered += c.length; }
+                            if (buffered > 65536) await tryStart();
+                            while (!stop) {
+                                const { done: end, value } = await reader.read();
+                                if (stop || token !== loadToken) return;
+                                if (end) break;
+                                chunks.push(value); buffered += value.length;
+                                await append(value);
+                                if (buffered > 65536) await tryStart();
+                            }
+                            await tryStart();
+                            if (sb.updating) await once(sb, "updateend");
+                            try { ms.endOfStream(); } catch {}
+                            if (token === loadToken) cacheBlob(track, chunks, "audio/webm"); // instant replay/seek later
+                        } catch (e) { fail(e); }
+                    }, { once: true, signal: ac.signal });
+                });
+            }
+            async function playInto(a, track, token) {
+                a.volume = volume;
+                const k = keyOf(track);
+                if (media.has(k)) { const url = await media.get(k); if (token !== loadToken) return; a.src = url; return startPlay(a); }
+                const res = await streamRes(track);
+                if (!res || !res.ok) throw new Error("HTTP " + (res ? res.status : "?"));
+                if (!res.body || !res.body.getReader) { // proxy gave no stream: whole typed blob
+                    const blob = await res.blob();
+                    const type = sniffType(new Uint8Array(await blob.slice(0, 16).arrayBuffer())) || "audio/mp4";
+                    const url = cacheBlob(track, [blob], type);
+                    if (token !== loadToken) return; a.src = url; return startPlay(a);
+                }
+                const reader = res.body.getReader(), chunks = [];
+                let size = 0;
+                while (size < 16) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); size += value.length; }
+                if (token !== loadToken) { try { reader.cancel(); } catch {} return; }
+                const type = sniffType(headOf(chunks, 16)) || "audio/mp4";
+                if (type === "audio/webm" && "MediaSource" in window && MediaSource.isTypeSupported('audio/webm; codecs="opus"')) {
+                    try { return await mseFrom(a, track, token, reader, chunks); }
+                    catch (e) {
+                        console.warn("[music] progressive playback failed, using a full download", e);
+                        try { reader.cancel(); } catch {}
+                        if (token !== loadToken) return;
+                        const url = await fetchBlobUrl(track); if (token !== loadToken) return;
+                        a.src = url; return startPlay(a);
+                    }
+                }
+                while (true) { const { done, value } = await reader.read(); if (done) break; if (token !== loadToken) { try { reader.cancel(); } catch {} return; } chunks.push(value); }
+                const url = cacheBlob(track, chunks, type);
+                if (token !== loadToken) return;
+                a.src = url; return startPlay(a);
+            }
+
+            function peekNext(track) { if (!queue.length || !track) return null; const i = queue.findIndex(t => keyOf(t) === keyOf(track)); return i < 0 ? null : queue[(i + 1) % queue.length]; }
+            function prefetchNext(track) {
+                const nt = peekNext(track);
+                nextReady = null;
+                if (!nt || keyOf(nt) === keyOf(track)) return; // single-track queue: nothing to prefetch
+                fetchBlobUrl(nt).then(url => {
+                    if (!cur) return;
+                    const want = peekNext(cur);
+                    if (!want || keyOf(want) !== keyOf(nt)) return; // queue moved on
+                    try { const b = idle(); b.volume = volume; b.src = url; b.load(); nextReady = { key: keyOf(nt) }; } catch {}
+                }).catch(() => {});
+            }
+
+            function artBg(t) { return t && t.artwork ? `url("${t.artwork}") center/cover no-repeat` : grad(t ? t.title + t.artist : ""); }
+            function durOf() { const a = active(); return isFinite(a.duration) && a.duration ? a.duration : (cur && cur.duration || 0); }
+            function syncShell(type) {
+                if (type === "music-clear") { shell({ type: "music-clear" }); return; }
+                if (!cur) return;
+                shell({ type: "music-sync", state: { title: cur.title, artist: cur.artist, art: artBg(cur), playing, cur: active().currentTime || 0, dur: durOf() } });
+            }
+            function markPlaying() {
+                const k = cur ? keyOf(cur) : null;
+                document.querySelectorAll(".mu-card[data-key]").forEach(c => c.classList.toggle("playing", c.dataset.key === k));
+                document.querySelectorAll(".mu-row").forEach(r => r.classList.toggle("playing", r.dataset.key === k));
+                document.querySelectorAll(".mu-tr").forEach(r => r.classList.toggle("playing", r.dataset.key === k));
+            }
+            function setToggle() { toggleUse.setAttribute("href", playing ? "#i-pause" : "#i-play"); }
+            function setNowPlaying(t) {
+                npArt.style.background = grad(t.title + t.artist); npArt.replaceChildren();
+                if (t.artwork) { const img = new Image(); img.referrerPolicy = "no-referrer"; img.onerror = () => img.remove(); img.src = t.artwork; npArt.append(img); }
+                npTitle.replaceChildren();
+                const tl = el("span", "mu-link"); tl.textContent = t.title; tl.title = "Go to album"; tl.addEventListener("click", () => openAlbumForTrack(t)); npTitle.append(tl);
+                renderArtistLinks(npArtist, t.artist);
+                durEl.textContent = t.duration ? fmt(t.duration) : "0:00";
+            }
+            function paint() { const d = durOf(); fill.style.width = (d ? active().currentTime / d * 100 : 0) + "%"; curEl.textContent = fmt(active().currentTime || 0); }
+
+            async function load(track) {
+                const token = ++loadToken;
+                try { idle().pause(); } catch {}
+                cur = track; setNowPlaying(track); markPlaying();
+                npArtist.textContent = "Buffering, or downloading — can take up to a minute";
+                nextReady = null;
+                try {
+                    await playInto(active(), track, token);
+                    if (token !== loadToken) return;
+                    renderArtistLinks(npArtist, track.artist);
+                    prefetchNext(track);
+                } catch (e) { console.warn("[music] playback failed", e); if (token === loadToken) npArtist.textContent = "Couldn't play this track"; }
+            }
+            // natural end: if the idle element is preloaded with the next track, swap to it for a near-gapless hand-off
+            function onEnded() {
+                const nt = peekNext(cur);
+                if (nt && nextReady && nextReady.key === keyOf(nt)) {
+                    ++loadToken;
+                    ai ^= 1;                      // the preloaded idle element becomes active
+                    try { idle().pause(); } catch {}
+                    cur = nt; setNowPlaying(nt); markPlaying();
+                    const a = active(); a.volume = volume;
+                    try { a.currentTime = 0; } catch {}
+                    a.play().catch(() => {});
+                    nextReady = null;
+                    prefetchNext(nt);
+                } else { next(); }
+            }
+            function playFrom(list, i) { queue = (list || []).slice(); if (!queue.length) return; load(queue[Math.max(0, i)]); }
+            function qIdx() { return cur ? queue.findIndex(t => keyOf(t) === keyOf(cur)) : -1; }
+            function next() { if (!queue.length) return; load(queue[(qIdx() + 1 + queue.length) % queue.length]); }
+            function prev() { if (!queue.length) return; load(queue[(qIdx() - 1 + queue.length) % queue.length]); }
+            function togglePlay() { const a = active(); if (!cur) return; a.paused ? a.play().catch(() => {}) : a.pause(); }
+
+            players.forEach(a => {
+                a.addEventListener("play", () => { if (a !== active()) return; playing = true; setToggle(); syncShell(); });
+                a.addEventListener("pause", () => { if (a !== active()) return; playing = false; setToggle(); syncShell(); });
+                a.addEventListener("timeupdate", () => { if (a === active()) paint(); });
+                a.addEventListener("ended", () => { if (a === active()) onEnded(); });
+                a.addEventListener("loadedmetadata", () => { if (a === active()) { if (isFinite(a.duration)) durEl.textContent = fmt(a.duration); syncShell(); } });
+            });
+            setInterval(() => { if (playing) syncShell(); }, 1000);
+
+            toggleBtn.addEventListener("click", togglePlay);
+            document.getElementById("next").addEventListener("click", next);
+            document.getElementById("prev").addEventListener("click", prev);
+            function draggable(node, onMove) {
+                const at = e => { const r = node.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+                node.addEventListener("pointerdown", e => {
+                    e.preventDefault(); node.setPointerCapture(e.pointerId); onMove(at(e));
+                    const mv = ev => onMove(at(ev));
+                    const up = () => { try { node.releasePointerCapture(e.pointerId); } catch {} node.removeEventListener("pointermove", mv); node.removeEventListener("pointerup", up); node.removeEventListener("pointercancel", up); };
+                    node.addEventListener("pointermove", mv); node.addEventListener("pointerup", up); node.addEventListener("pointercancel", up);
+                });
+            }
+            draggable(document.getElementById("bar"), frac => { const d = durOf(); if (!d) return; try { active().currentTime = frac * d; } catch {} fill.style.transition = "none"; paint(); void fill.offsetWidth; fill.style.transition = ""; });
+            draggable(document.getElementById("volBar"), frac => { volume = frac; players.forEach(a => a.volume = frac); volFill.style.width = Math.round(frac * 100) + "%"; });
+            ["like", "shuffle", "repeat"].forEach(id => document.getElementById(id).addEventListener("click", e => e.currentTarget.classList.toggle("on")));
+
+            /* ---- search ---- */
+            const q = document.getElementById("q"), sr = document.getElementById("searchResults");
+            let seq = 0;
+            async function doSearch(v) {
+                v = (v || "").trim();
+                if (!v) { sr.replaceChildren(stateEl("Search for songs, artists, or albums.")); return; }
+                const mine = ++seq;
+                sr.replaceChildren(stateEl("Searching…"));
+                try {
+                    const data = await api(`/api/music/search?q=${encodeURIComponent(v)}&limit=20`);
+                    if (mine !== seq) return;
+                    sr.replaceChildren();
+                    const artists = (data.artists || []).filter(a => a && a.id);
+                    const albums = (data.albums || []).filter(a => a && a.id);
+                    const tracks = (data.items || []).map(t => ({ ...t })).filter(t => t && t.id);
+                    if (!artists.length && !albums.length && !tracks.length) { sr.append(stateEl("No matches.")); return; }
+                    if (artists.length) { const s = el("div", "mu-sub"); s.innerHTML = `<div class="mu-sub-title">Artists</div>`; s.append(rail(artists.map(artistCard))); sr.append(s); }
+                    if (albums.length) { const s = el("div", "mu-sub"); s.innerHTML = `<div class="mu-sub-title">Albums</div>`; s.append(rail(albums.map(albumCard))); sr.append(s); }
+                    if (tracks.length) { const s = el("div", "mu-sub"); s.innerHTML = `<div class="mu-sub-title">Tracks</div>`; const list = el("div", "mu-list"); tracks.forEach(t => list.append(trackRow(t, tracks))); s.append(list); sr.append(s); }
+                    markPlaying();
+                } catch (e) { if (mine === seq) sr.replaceChildren(stateEl("Search failed. Try again.")); }
+            }
+            let dq;
+            q.addEventListener("input", () => { clearTimeout(dq); dq = setTimeout(() => doSearch(q.value), 250); });
+            sr.replaceChildren(stateEl("Search for songs, artists, or albums."));
+
+            /* ---- playlists (localStorage) ---- */
+            const PL_KEY = "paroxysm:music:playlists";
+            let playlists = [];
+            try { playlists = JSON.parse(localStorage.getItem(PL_KEY)) || []; } catch {}
+            const plList = document.getElementById("plList"), plEmpty = document.getElementById("plEmpty");
+            let openPlId = null;
+            const savePlaylists = () => { try { localStorage.setItem(PL_KEY, JSON.stringify(playlists)); } catch {} renderPlaylists(); };
+            function renderPlaylists() {
+                plList.replaceChildren();
+                plEmpty.hidden = playlists.length > 0;
+                playlists.forEach(p => {
+                    const b = el("button", "mu-pl" + (p.id === openPlId ? " active" : ""));
+                    b.innerHTML = `${use("music")}<span>${esc(p.name)}</span>`;
+                    b.addEventListener("click", () => openPlaylist(p.id));
+                    plList.append(b);
+                });
+            }
+            function createPlaylist(name) {
+                const p = { id: "pl-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name || "New Playlist", tracks: [] };
+                playlists.push(p); savePlaylists(); return p;
+            }
+            function addToPlaylist(id, t) {
+                const p = playlists.find(x => x.id === id); if (!p) return;
+                if (p.tracks.some(x => keyOf(x) === keyOf(t))) { toast("Already in " + p.name); return; }
+                p.tracks.push({ id: t.id, title: t.title, artist: t.artist, album: t.album, albumId: t.albumId, artwork: t.artwork, duration: t.duration, explicit: t.explicit, source: t.source });
+                savePlaylists(); toast("Added to " + p.name);
+            }
+            function removeFromPlaylist(id, t) { const p = playlists.find(x => x.id === id); if (!p) return; p.tracks = p.tracks.filter(x => keyOf(x) !== keyOf(t)); savePlaylists(); openPlaylist(id); }
+            function openPlaylist(id) {
+                const p = playlists.find(x => x.id === id); if (!p) return;
+                openPlId = id; setView("detail"); renderPlaylists();
+                detail.replaceChildren();
+                const list = p.tracks.map(t => ({ ...t }));
+                const total = list.reduce((s, t) => s + (t.duration || 0), 0);
+                const meta = `${list.length} track${list.length === 1 ? "" : "s"}` + (total ? " · " + fmt(total) : "");
+                const dh = el("div", "mu-dh");
+                dh.innerHTML =
+                    `<div class="mu-dh-cover" style="background:${grad(p.id)}">${use("music")}</div>` +
+                    `<div class="mu-dh-info"><div class="mu-kicker">Playlist</div><h1 class="mu-dh-title">${esc(p.name)}</h1><div class="mu-dh-meta">${esc(meta)}</div>` +
+                    `<div class="mu-actions"><button class="mu-btn primary" data-act="play">${use("play")}Play</button>` +
+                    `<button class="mu-btn ghost" data-act="shuffle">${use("shuffle")}Shuffle</button>` +
+                    `<button class="mu-btn ghost" data-act="rename">Rename</button>` +
+                    `<button class="mu-btn ghost" data-act="del">Delete</button></div>`;
+                dh.querySelector('[data-act="play"]').addEventListener("click", () => list.length && playFrom(list, 0));
+                dh.querySelector('[data-act="shuffle"]').addEventListener("click", () => { if (!list.length) return; const s = list.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]); playFrom(s, 0); });
+                dh.querySelector('[data-act="rename"]').addEventListener("click", async () => { const n = await askName("Rename playlist", p.name); if (n) { p.name = n.trim() || p.name; savePlaylists(); openPlaylist(id); } });
+                dh.querySelector('[data-act="del"]').addEventListener("click", () => { playlists = playlists.filter(x => x.id !== id); openPlId = null; savePlaylists(); setView("browse", true); });
+                detail.append(backTo(lastView), dh);
+                if (!list.length) { const em = el("div", "mu-tl-empty"); em.textContent = "No songs yet — add some with the + on any track or in the player."; detail.append(em); }
+                else { const l = el("div", "mu-list"); list.forEach(t => l.append(trackRow(t, list, tt => removeFromPlaylist(id, tt)))); detail.append(l); }
+                detail.parentElement.scrollTop = 0; markPlaying();
+            }
+            document.getElementById("newList").addEventListener("click", async () => { const n = await askName("New playlist", ""); if (n !== null) { const p = createPlaylist(n.trim() || "New Playlist"); openPlaylist(p.id); } });
+            document.getElementById("addPl").addEventListener("click", () => { if (cur) openAddMenu(cur, document.getElementById("addPl")); });
+            renderPlaylists();
+
+            /* ---- add-to-playlist popup menu ---- */
+            let menuEl = null;
+            function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; document.removeEventListener("pointerdown", onDocDown, true); } }
+            function onDocDown(e) { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }
+            function openAddMenu(track, anchor) {
+                closeMenu();
+                const m = el("div", "mu-menu"); menuEl = m;
+                playlists.forEach(p => { const b = document.createElement("button"); b.innerHTML = `${use("music")}<span>${esc(p.name)}</span>`; b.addEventListener("click", () => { addToPlaylist(p.id, track); closeMenu(); }); m.append(b); });
+                if (playlists.length) m.append(el("div", "mu-menu-sep"));
+                const nb = document.createElement("button"); nb.innerHTML = `${use("plus")}<span>New playlist…</span>`;
+                nb.addEventListener("click", async () => { closeMenu(); const n = await askName("New playlist", ""); if (n !== null) { const p = createPlaylist(n.trim() || "New Playlist"); addToPlaylist(p.id, track); } });
+                m.append(nb);
+                document.body.append(m);
+                const r = anchor.getBoundingClientRect();
+                let left = Math.min(r.left, window.innerWidth - m.offsetWidth - 8);
+                let top = r.bottom + 6; if (top + m.offsetHeight > window.innerHeight - 8) top = r.top - m.offsetHeight - 6;
+                m.style.left = Math.max(8, left) + "px"; m.style.top = Math.max(8, top) + "px";
+                setTimeout(() => document.addEventListener("pointerdown", onDocDown, true), 0);
+            }
+            function askName(title, def) {
+                return new Promise(resolve => {
+                    const back = el("div", "mu-modal-back"), box = el("div", "mu-modal");
+                    box.innerHTML = `<h3>${esc(title)}</h3><input type="text" maxlength="60" placeholder="Playlist name">`;
+                    const actions = el("div", "mu-modal-actions");
+                    const cancel = el("button", "mu-btn ghost"); cancel.textContent = "Cancel";
+                    const ok = el("button", "mu-btn primary"); ok.textContent = "Save";
+                    actions.append(cancel, ok); box.append(actions); back.append(box); document.body.append(back);
+                    const input = box.querySelector("input"); input.value = def || ""; input.focus(); input.select();
+                    const done = v => { back.remove(); resolve(v); };
+                    cancel.addEventListener("click", () => done(null));
+                    ok.addEventListener("click", () => done(input.value));
+                    back.addEventListener("pointerdown", e => { if (e.target === back) done(null); });
+                    input.addEventListener("keydown", e => { if (e.key === "Enter") done(input.value); if (e.key === "Escape") done(null); });
+                });
+            }
+            let toastTimer = null;
+            function toast(msg) {
+                let t = document.getElementById("mu-toast");
+                if (!t) { t = el("div", "mu-toast"); t.id = "mu-toast"; document.body.append(t); }
+                t.textContent = msg; t.classList.add("show");
+                clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+            }
+
+            /* ---- commands from the shell mini-player ---- */
+            window.addEventListener("message", e => {
+                if (e.origin !== location.origin || e.data?.type !== "music-cmd") return;
+                ({ toggle: togglePlay, next, prev }[e.data.cmd] || (() => {}))();
+            });
+            window.addEventListener("pagehide", () => syncShell("music-clear"));
+
+            loadBrowse();
+        })();
+    </script>
+</body>
+
+</html>

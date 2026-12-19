@@ -39,6 +39,11 @@
         <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
         <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
         <symbol id="i-scroll-text" viewBox="0 0 24 24"><path d="M15 12h-5" /><path d="M15 8h-5" /><path d="M19 17V5a2 2 0 0 0-2-2H4" /><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" /></symbol>
+        <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
+        <symbol id="i-skip-back" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20" /><line x1="5" x2="5" y1="19" y2="5" /></symbol>
+        <symbol id="i-skip-forward" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4" /><line x1="19" x2="19" y1="5" y2="19" /></symbol>
     </svg>
 
     <header class="toolbar">
@@ -61,6 +66,22 @@
         </div>
 
         <div class="toolbar-right">
+            <div class="mini-player" id="miniPlayer" hidden>
+                <span class="mini-wave" id="miniWave" aria-hidden="true"></span>
+                <button class="mini-open" id="miniOpen" title="Open Music" aria-label="Open Music">
+                    <span class="mini-art" id="miniArt"><svg class="icon" aria-hidden="true"><use href="#i-music"/></svg></span>
+                    <span class="mini-meta">
+                        <span class="mini-title" id="miniTitle">—</span>
+                        <span class="mini-artist" id="miniArtist"></span>
+                    </span>
+                </button>
+                <div class="mini-ctrls">
+                    <button class="mini-btn" id="miniPrev" title="Previous" aria-label="Previous"><svg class="icon" aria-hidden="true"><use href="#i-skip-back"/></svg></button>
+                    <button class="mini-btn" id="miniToggle" title="Play/pause" aria-label="Play or pause"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
+                    <button class="mini-btn" id="miniNext" title="Next" aria-label="Next"><svg class="icon" aria-hidden="true"><use href="#i-skip-forward"/></svg></button>
+                </div>
+                <span class="mini-track"><span class="mini-fill" id="miniFill"></span></span>
+            </div>
             <button class="nav-btn" id="layoutBtn" title="Switch layout" aria-label="Switch layout"><svg class="icon" aria-hidden="true"><use href="#i-panel-left"/></svg></button>
             <button class="nav-btn" id="menuBtn" title="Menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
         </div>
@@ -76,9 +97,10 @@
                 <span>New tab</span>
             </button>
         </div>
-        <div class="rail-links" id="railLinks"></div>
         <div class="rail-resizer" id="railResizer" title="Drag to resize (double-click to reset)"></div>
     </aside>
+
+    <nav class="page-dock" id="railLinks" aria-label="paroxysm pages"></nav>
 
     <div class="frames" id="frames"></div>
 
@@ -121,6 +143,7 @@
             home: { file: "newtab.html", title: "Home", icon: "house" },
             games: { file: "games.html", title: "Games", icon: "gamepad-2" },
             assistant: { file: "assistant.html", title: "AI", icon: "sparkles" },
+            music: { file: "music.html", title: "Music", icon: "music" },
             settings: { file: "settings.html", title: "Settings", icon: "settings" },
             changelog: { file: "changelog.html", title: "Changelog", icon: "scroll-text" }
         };
@@ -407,16 +430,22 @@
         }
         const openPage = key => openLocal(LOCAL_SCHEME + key);
 
+        // dock: changelog and about at the top, page links at the bottom
         function renderRailLinks() {
-            railLinks.replaceChildren(...paroxysmSettings.sidebarOrder().map(key => {
-                const r = LOCAL_ROUTES[key];
+            const link = (title, iconName, run) => {
                 const b = document.createElement("button");
                 b.className = "rail-link";
-                b.title = r.title;
-                b.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#i-${r.icon}"/></svg><span>${r.title}</span>`;
-                b.addEventListener("click", () => openPage(key));
+                b.title = title;
+                b.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#i-${iconName}"/></svg><span>${title}</span>`;
+                b.addEventListener("click", run);
                 return b;
-            }));
+            };
+            const pages = paroxysmSettings.sidebarOrder().map(key => link(LOCAL_ROUTES[key].title, LOCAL_ROUTES[key].icon, () => openPage(key)));
+            pages[0]?.classList.add("dock-bottom");
+            railLinks.replaceChildren(
+                link("Changelog", "scroll-text", () => openPage("changelog")),
+                link("About paroxysm", "info", openAbout),
+                ...pages);
         }
 
         // prefix comes from controller config
@@ -662,6 +691,7 @@
                 el.addEventListener("animationend", slideRest, { once: true });
                 setTimeout(slideRest, 260);
             }
+            if (tab.id === musicTabId) hideMiniPlayer(); // its audio dies with the iframe
             tabs.splice(idx, 1);
             if (tabs.length === 0) { createTab(); return; }
             if (activeTabId === id) switchTab(tabs[Math.min(idx, tabs.length - 1)].id);
@@ -1209,8 +1239,8 @@
                 { title: "The address bar", text: "It shows where you are, and you can search or type an address here too. The star bookmarks the page.", rect: () => rectOf(document.querySelector(".url-bar")) },
                 { title: "Tabs", text: vertical() ? "Every site gets its own tab. The + button under them opens a new one." : "Every site gets its own tab. The + button at the top right opens a new one.", rect: () => rectOf(tabBar) },
                 { title: "Tabs on top or on the side", text: "This button moves your tabs into a sidebar and back. Try it if you like.", rect: () => rectOf(layoutBtn), live: true },
-                vertical() && { title: "Games, AI and Settings", text: "paroxysm's own pages, one click away in the sidebar.", rect: () => rectOf(railLinks) },
-                { title: "The menu", text: vertical() ? "Your connection, the theme, tab disguise and the panic button are in here." : "Games, AI and Settings are in here, along with your connection, the theme, tab disguise and the panic button.", rect: () => rectOf(menuBtn) },
+                { title: "Games, Music, AI and Settings", text: "paroxysm's own pages, one click away on the right. Changelog and About sit at the top.", rect: () => rectOf(railLinks) },
+                { title: "The menu", text: "Your connection, the theme, tab disguise and the panic button are in here.", rect: () => rectOf(menuBtn) },
                 { title: "Shortcuts", text: "Your favorite sites, one click from Home. Edit shortcuts lets you add, rename and remove them.", rect: () => inHome("#shortcuts") },
                 { title: "You're all set", text: "Settings has more, like wallpapers, accent colors and tab disguise. You can replay this tutorial in Settings > About.", rect: () => null, last: true }
             ].filter(Boolean);
@@ -1405,9 +1435,6 @@
 
             return [
                 [ // pages
-                    { icon: "plus", label: "New tab", run: () => createTab() },
-                    { icon: "gamepad-2", label: "Games", run: () => openPage("games") },
-                    { icon: "sparkles", label: "AI", run: () => openPage("assistant") },
                     { icon: "settings", label: "Settings", run: () => openPage("settings") }
                 ],
                 [ // connection
@@ -1436,9 +1463,7 @@
                       run: clear("Clear proxy cookies?", "You will be signed out of the websites you visited through paroxysm.", "Clear", clearProxyCookies) }
                 ],
                 [ // about
-                    { icon: "scroll-text", label: "Changelog", run: () => openPage("changelog") },
-                    { icon: "info", label: "About paroxysm", hint: "v" + about.version, run: openAbout },
-                    { info: "about", text: `Scramjet ${about.scramjet}, controller ${about.controller}` }
+                    { info: "about", text: `Scramjet ${about.scramjet}, controller ${about.controller}, v${about.version}` }
                 ]
             ];
         }
@@ -1536,7 +1561,67 @@
             if (e.data?.type === "paroxysm-open" && typeof e.data.url === "string" && e.data.url.startsWith(LOCAL_SCHEME)) openLocal(e.data.url); // open or focus
             if (e.data?.type === "paroxysm-title" && typeof e.data.title === "string") updateTabTitle(tab, e.data.title.slice(0, 80)); // name this tab
             if (e.data?.type === "paroxysm-open-url" && /^https?:\/\//i.test(e.data.url ?? "")) { createTab(); go(e.data.url); } // open link in new proxied tab
+            if (e.data?.type === "music-sync") updateMiniPlayer(tab.id, e.data.state); // music page reports now-playing
+            if (e.data?.type === "music-clear") hideMiniPlayer(tab.id);
         });
+
+        // mini-player in the top bar: mirrors the Music page's now-playing so you can
+        // pause/skip without going back to the tab. Driven entirely by postMessage.
+        const miniPlayer = document.getElementById("miniPlayer");
+        const miniArt = document.getElementById("miniArt");
+        const miniTitle = document.getElementById("miniTitle");
+        const miniArtist = document.getElementById("miniArtist");
+        const miniFill = document.getElementById("miniFill");
+        const miniToggleUse = document.getElementById("miniToggle").querySelector("use");
+        let musicTabId = null, miniHideTimer = null;
+
+        // dense waveform bars for the background
+        (() => {
+            const wave = document.getElementById("miniWave");
+            for (let i = 0; i < 40; i++) {
+                const b = document.createElement("i");
+                b.style.setProperty("--h", (34 + Math.round(Math.random() * 56)) + "%");
+                b.style.animationDelay = (i * 55 % 1000) + "ms";
+                b.style.animationDuration = (820 + (i * 37 % 420)) + "ms";
+                wave.append(b);
+            }
+        })();
+
+        function showMini() {
+            clearTimeout(miniHideTimer); miniHideTimer = null;
+            if (!miniPlayer.hidden) return;
+            miniPlayer.hidden = false;
+            miniPlayer.classList.add("anim-enter"); // start off-screen, then settle in
+            requestAnimationFrame(() => requestAnimationFrame(() => miniPlayer.classList.remove("anim-enter")));
+        }
+        function updateMiniPlayer(tabId, s) {
+            if (!s) return;
+            musicTabId = tabId;
+            miniArt.style.background = s.art || "";
+            miniArt.classList.toggle("has-art", !!s.art);
+            miniTitle.textContent = s.title || "—";
+            miniArtist.textContent = s.artist || "";
+            miniFill.style.width = (s.dur ? Math.min(100, (s.cur || 0) / s.dur * 100) : 0) + "%";
+            miniToggleUse.setAttribute("href", s.playing ? "#i-pause" : "#i-play");
+            miniPlayer.classList.toggle("playing", !!s.playing);
+            showMini();
+        }
+        function hideMiniPlayer(tabId) {
+            if (tabId != null && tabId !== musicTabId) return;
+            musicTabId = null;
+            if (miniPlayer.hidden) return;
+            miniPlayer.classList.add("anim-enter"); // fade + lift out
+            clearTimeout(miniHideTimer);
+            miniHideTimer = setTimeout(() => { miniPlayer.hidden = true; miniPlayer.classList.remove("anim-enter", "playing"); }, 240);
+        }
+        function sendMusicCmd(cmd) {
+            const t = tabs.find(x => x.id === musicTabId) || tabs.find(x => routeKeyFor(x.url) === "music");
+            try { t?.iframe.contentWindow.postMessage({ type: "music-cmd", cmd }, location.origin); } catch {}
+        }
+        document.getElementById("miniPrev").addEventListener("click", () => sendMusicCmd("prev"));
+        document.getElementById("miniToggle").addEventListener("click", () => sendMusicCmd("toggle"));
+        document.getElementById("miniNext").addEventListener("click", () => sendMusicCmd("next"));
+        document.getElementById("miniOpen").addEventListener("click", () => openPage("music"));
 
         // restarted worker has no routes until controller re-sends its port
         // frames that loaded as static 404 get reloaded (twice max)

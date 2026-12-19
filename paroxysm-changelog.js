@@ -1,6 +1,22 @@
 // changelog shown at paroxysm://changelog, newest first; kinds: added, improved, fixed, removed; optional tags (array of labels) show as pills next to the version
 window.PAROXYSM_CHANGELOG = [
     {
+        version: "1.2.0",
+        date: "2026-12-18",
+        summary: "music, more ai models and a new layout",
+        tags: ["Stable", "New features"],
+        changes: [
+            ["added", "a music page: search songs, albums and artists, play them in paroxysm and make your own playlists"],
+            ["added", "a small player in the address bar that keeps the song going while you browse"],
+            ["added", "gpt-6 luna, claude haiku 5.5, gpt-5.4 mini, mistral small and gemma 4 31b in the ai page, free like the rest"],
+            ["improved", "the model picker shows those first and folds the other models under more models"],
+            ["improved", "paroxysm's pages moved to a bar on the right: games, ai, music and settings at the bottom, changelog and about at the top"],
+            ["improved", "the menu is shorter now that the pages have their own bar"],
+            ["improved", "home shortcuts are round icons in a glass bar, with music added"],
+            ["fixed", "the search engine list in settings showing up empty"]
+        ]
+    },
+    {
         version: "1.1.1",
         date: "2026-12-17",
         summary: "a free ai page, and smoother tabs",
@@ -64,4 +80,4 @@ window.PAROXYSM_CHANGELOG = [
 ];
 
 // short note above the timeline; empty string hides it
-window.PAROXYSM_CHANGELOG_NOTE = "Music coming soon 👀👀";
+window.PAROXYSM_CHANGELOG_NOTE = "";

@@ -157,22 +157,23 @@ html.rise-pending [data-rise] { opacity: 0; }
 
 body.browser {
     --rail: var(--rail-w, var(--rail-default)); /* --rail-w set by resize drag */
+    --dock: 60px; /* same width as the collapsed rail */
     display: grid;
-    grid-template-columns: var(--rail) 1fr;
+    grid-template-columns: var(--rail) minmax(0, 1fr) var(--dock);
     grid-template-rows: var(--bar) auto 1fr;
-    grid-template-areas: "bar bar" "marks marks" "rail frames";
+    grid-template-areas: "bar bar dock" "marks marks dock" "rail frames dock";
     height: 100vh;
     overflow: hidden;
 }
 /* horizontal tabs (default): no sidebar; tab strip under top bar */
 body.browser.layout-h {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) var(--dock);
     grid-template-rows: var(--bar) auto auto 1fr;
-    grid-template-areas: "bar" "tabs" "marks" "frames";
+    grid-template-areas: "bar dock" "tabs dock" "marks dock" "frames dock";
 }
 body.layout-h .rail { display: none; }
 body.layout-v .tab-strip { display: none; }
-body.layout-h .frames { margin: 0 var(--s2) var(--s2); }
+body.layout-h .frames { margin: 0 0 var(--s2) var(--s2); }
 body.browser.rail-collapsed { --rail: 60px; }
 body.resizing { cursor: col-resize; user-select: none; }
 body.resizing .frames iframe { pointer-events: none; }
@@ -188,6 +189,7 @@ body.resizing .frames iframe { pointer-events: none; }
 }
 .toolbar-left { display: flex; align-items: center; gap: 6px; }
 .toolbar-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+body.browser .toolbar { padding-right: var(--s2); }
 
 .nav-btn {
     display: grid;
@@ -202,6 +204,39 @@ body.resizing .frames iframe { pointer-events: none; }
 .nav-btn .icon { width: 16px; height: 16px; }
 .nav-btn:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
 .nav-btn:disabled { opacity: .35; }
+
+/* mini now-playing in the top bar, mirrors the Music page */
+.mini-player { position: relative; display: flex; align-items: center; gap: 5px; max-width: 330px; min-width: 0; height: 30px; padding: 0 5px 0 6px; margin-right: 2px; border-radius: var(--pill); background: var(--surface-2); overflow: hidden; transform-origin: right center; transition: opacity .22s var(--ease), transform .22s var(--ease); }
+.mini-player[hidden] { display: none; }
+.mini-player.anim-enter { opacity: 0; transform: translateY(-4px) scale(.94); }
+.mini-open { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 var(--s1) 0 0; border: none; background: none; color: inherit; cursor: pointer; border-radius: var(--pill); position: relative; z-index: 1; }
+.mini-art { position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-3); color: var(--text-3); overflow: hidden; opacity: .6; transition: opacity .3s var(--ease); }
+.mini-art .icon { width: 12px; height: 12px; }
+.mini-art.has-art .icon { display: none; }
+.mini-art.has-art::after { content: ""; position: absolute; inset: 42%; border-radius: 50%; background: var(--surface-2); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); } /* vinyl centre */
+.mini-art.has-art { animation: mini-spin 5s linear infinite; animation-play-state: paused; }
+.mini-player.playing .mini-art { opacity: 1; }
+.mini-player.playing .mini-art.has-art { animation-play-state: running; }
+@keyframes mini-spin { to { transform: rotate(360deg); } }
+.mini-meta { display: flex; flex-direction: column; justify-content: center; min-width: 0; line-height: 1; text-align: left; }
+.mini-title { font-size: 10.5px; line-height: 12px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+.mini-artist { font-size: 9.5px; line-height: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+.mini-artist:empty { display: none; }
+/* trackbar pinned to the very bottom edge */
+.mini-track { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: color-mix(in srgb, var(--text-3) 22%, transparent); z-index: 2; }
+.mini-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: var(--accent); transition: width .3s linear; }
+/* waveform sits behind everything, faint, only while playing */
+.mini-wave { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 1px; padding: 0 4px; z-index: 0; opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
+.mini-player.playing .mini-wave { opacity: .45; }
+.mini-wave i { flex: 1; min-width: 0; height: var(--h, 65%); border-radius: 1px; background: color-mix(in srgb, var(--accent) 60%, transparent); animation: mini-wave 1000ms ease-in-out infinite; }
+@keyframes mini-wave { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+.mini-ctrls { display: flex; align-items: center; gap: 0; flex: none; position: relative; z-index: 1; }
+.mini-btn { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border: none; border-radius: 50%; background: none; color: var(--text-2); cursor: pointer; transition: background .12s var(--ease), color .12s var(--ease); }
+.mini-btn .icon { width: 14px; height: 14px; }
+.mini-btn:hover { background: var(--surface-3); color: var(--text); }
+.mini-btn#miniToggle { color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .mini-player, .mini-art.has-art, .mini-wave i { animation: none; transition: none; } }
+@media (max-width: 760px) { .mini-meta, .mini-player #miniPrev, .mini-player #miniNext { display: none; } }
 
 .url-bar {
     display: flex;
@@ -298,8 +333,12 @@ body.resizing .frames iframe { pointer-events: none; }
     margin-bottom: var(--s1);
     background: var(--bg);
 }
-.rail-links { display: flex; flex-direction: column; gap: var(--s1); margin-top: var(--s2); }
-.rail-link { flex: none; }
+/* paroxysm pages: icon-only dock on the right, in both layouts */
+.page-dock { grid-area: dock; position: relative; display: flex; flex-direction: column; gap: var(--s1); min-height: 0; padding: calc((var(--bar) - 36px) / 2) var(--s2) var(--s3); overflow-y: auto; scrollbar-width: none; }
+.rail-link { flex: none; justify-content: center; padding: 0; }
+.page-dock .dock-bottom { margin-top: auto; }
+.page-dock::before { content: ""; position: absolute; left: 0; top: calc(var(--bar) / 2 - 10px); width: 1px; height: 20px; background: color-mix(in srgb, var(--text) 14%, transparent); }
+.rail-link span { display: none; }
 
 /* hover on inactive tab */
 .new-tab-btn:hover,
@@ -378,7 +417,7 @@ body.rail-collapsed .rail-resizer { display: none; }
 .frames {
     grid-area: frames;
     position: relative;
-    margin: 0 var(--s2) var(--s2) 0;
+    margin: 0 0 var(--s2) 0;
     border-radius: var(--r-frame);
     overflow: hidden;
     background: var(--surface);
@@ -957,27 +996,34 @@ html[data-theme="light"] .glass, html[data-theme="light"] .menu, html[data-theme
 .menu-info .dot.err { background: var(--err); }
 
 .shortcuts {
-    width: 100%; max-width: 660px; padding: var(--s4); border-radius: 28px;
+    display: flex; align-items: center; gap: var(--s1);
+    width: fit-content; max-width: min(92vw, 860px); margin: 0 auto;
+    padding: 6px 8px; border-radius: var(--pill);
     background: var(--pill-bg); backdrop-filter: blur(14px); box-shadow: var(--shadow);
 }
-.sc-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2) var(--s1); }
-.sc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 76px; padding: var(--s2) 0; border-radius: 18px; color: var(--text-2); font-size: 11.5px; font-weight: 500; transition: background .12s var(--ease), color .12s var(--ease); }
+.sc-grid { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; }
+.sc { position: relative; display: grid; place-items: center; padding: 3px; border-radius: 50%; color: var(--text-2); cursor: pointer; transition: background .12s var(--ease); }
 .sc:hover { background: var(--accent-soft); color: var(--text); }
-.sc .tile { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: var(--surface-2); overflow: hidden; }
-.sc .tile img { width: 26px; height: 26px; border-radius: 6px; }
+.sc .tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); overflow: hidden; }
+.sc .tile img { width: 24px; height: 24px; border-radius: 6px; }
 .sc .tile .icon { width: 22px; height: 22px; }
 .sc .tile .letter { font-size: 18px; font-weight: 600; color: var(--text); }
-.sc .label { max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc.add .tile { background: transparent; border: 1.5px dashed var(--border-2); color: var(--text-3); }
-.sc .x { position: absolute; top: 2px; right: 8px; display: none; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--surface-3); color: var(--text); }
-.sc .x .icon { width: 11px; height: 11px; stroke-width: 3; }
+.shortcuts:not(.editing) .sc.add { display: none; } /* add button only while editing */
+/* name tooltip on hover */
+.sc .label { position: absolute; top: calc(100% + 9px); left: 50%; transform: translateX(-50%); padding: 3px var(--s2); border-radius: var(--pill); background: var(--pill-bg); backdrop-filter: blur(14px); box-shadow: var(--shadow); color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .45); font-size: 11px; font-weight: 500; line-height: 15px; white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; transition: opacity .12s var(--ease); z-index: 6; }
+.sc:hover .label { opacity: 1; }
+.editing .sc .label { display: none; }
+.sc .x { position: absolute; top: -3px; right: -3px; display: none; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--surface-3); color: var(--text); box-shadow: 0 0 0 2px var(--pill-bg); cursor: pointer; }
+.sc .x .icon { width: 10px; height: 10px; stroke-width: 3; }
 .editing .sc:not(.add) .x { display: grid; }
 .editing .sc.locked .x { display: none; }
 .sc.dragging { opacity: .4; }
-.sc-edit { display: flex; justify-content: center; margin-top: var(--s2); }
-.sc-edit button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 var(--s3); border-radius: var(--pill); color: var(--text-3); font-size: 12px; font-weight: 500; }
+.sc-edit { display: flex; align-items: center; }
+.sc-edit::before { content: ""; align-self: center; width: 1px; height: 26px; margin: 0 6px; background: var(--border); } /* divider before edit */
+.sc-edit button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--text-3); transition: background .12s var(--ease), color .12s var(--ease); }
 .sc-edit button:hover { background: var(--accent-soft); color: var(--text); }
-.sc-edit .icon { width: 13px; height: 13px; }
+.sc-edit .icon { width: 17px; height: 17px; }
 
 /* wallpaper: picture behind shell; ui over it darkened (blurred unless turned off); Home shows it clear */
 html.wall body.browser { background: transparent; }
@@ -995,7 +1041,7 @@ html.wall body.browser::after {
 }
 html.wall .frames:is(.home, :empty) { background: var(--wall) center / cover no-repeat fixed; }
 html.wall .frames iframe.home { background: transparent; }
-html.wall :is(.toolbar, .tab-strip, .marks, .rail) {
+html.wall :is(.toolbar, .tab-strip, .marks, .rail, .page-dock) {
     --text: #fff;
     --text-2: rgb(255 255 255 / .92);
     --text-3: rgb(255 255 255 / .74);
@@ -1006,7 +1052,7 @@ html.wall :is(.toolbar, .tab-strip, .marks, .rail) {
     color: var(--text);
     text-shadow: 0 1px 3px rgb(0 0 0 / .5);
 }
-html.wall :is(.toolbar, .tab-strip, .marks, .rail) :is(.icon, img) { filter: drop-shadow(0 1px 2px rgb(0 0 0 / .45)); }
+html.wall :is(.toolbar, .tab-strip, .marks, .rail, .page-dock) :is(.icon, img) { filter: drop-shadow(0 1px 2px rgb(0 0 0 / .45)); }
 html.wall .tab.active { text-shadow: none; }
 html.wall .tab.active :is(.icon, img) { filter: none; }
 html.wall .rail .new-tab-btn { background: transparent; }

@@ -1,0 +1,7 @@
+name = "paroxysm-music"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+# The backend origin is a secret (keeps the real host out of git). Set it with:
+#   wrangler secret put MUSIC_BACKEND
+# e.g. https://paromusic.fasoclash.com
