@@ -85,6 +85,7 @@ window.PAROXYSM_CONFIG = {
     uiInspiration: "Refract, Fern, Cherri",
     // Projects we use in About: GitHub user and their repos, each linked to github.com/<user>/<repo>
     projects: {
-        x8rr: ["music", "goose.ai", "scramjet-templates", "abhi"]
+        x8rr: ["music", "goose.ai", "scramjet-templates"],
+        zaka13alt: ["assets2026"]
     }
 };
