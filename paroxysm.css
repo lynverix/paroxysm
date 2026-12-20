@@ -235,7 +235,9 @@ body.browser .toolbar { padding-right: var(--s2); }
 .mini-btn .icon { width: 14px; height: 14px; }
 .mini-btn:hover { background: var(--surface-3); color: var(--text); }
 .mini-btn#miniToggle { color: var(--text); }
-@media (prefers-reduced-motion: reduce) { .mini-player, .mini-art.has-art, .mini-wave i { animation: none; transition: none; } }
+@keyframes mini-spin { to { transform: rotate(360deg); } }
+.mini-player.loading #miniToggle .icon { animation: mini-spin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .mini-player, .mini-art.has-art, .mini-wave i, .mini-player.loading #miniToggle .icon { animation: none; transition: none; } }
 @media (max-width: 760px) { .mini-meta, .mini-player #miniPrev, .mini-player #miniNext { display: none; } }
 
 .url-bar {

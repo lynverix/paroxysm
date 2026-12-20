@@ -162,6 +162,8 @@
         .mu-playbtn { width: 46px; height: 46px; background: var(--text); color: var(--surface); }
         .mu-playbtn:hover { background: var(--text); color: var(--surface); filter: brightness(.92); }
         .mu-playbtn .icon { width: 20px; height: 20px; }
+        @keyframes mu-spin { to { transform: rotate(360deg); } }
+        .mu-playbtn.loading .icon { animation: mu-spin .8s linear infinite; }
 
         .mu-right { display: flex; align-items: center; justify-content: flex-end; gap: var(--s3); color: var(--text-3); }
         .mu-time { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -251,6 +253,7 @@
         <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
         <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke-linejoin="round" /></symbol>
         <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" fill="currentColor" /><rect x="5" y="3" width="5" height="18" rx="1" fill="currentColor" /></symbol>
+        <symbol id="i-loading" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></symbol>
         <symbol id="i-skip-back" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor" stroke-linejoin="round" /><rect x="4" y="4" width="3" height="16" rx="1.5" fill="currentColor" stroke="none" /></symbol>
         <symbol id="i-skip-forward" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke-linejoin="round" /><rect x="17" y="4" width="3" height="16" rx="1.5" fill="currentColor" stroke="none" /></symbol>
         <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" /><path d="m18 2 4 4-4 4" /><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2" /><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" /><path d="m18 14 4 4-4 4" /></symbol>
@@ -584,7 +587,7 @@
             let ai = 0;                       // index of the active element
             const active = () => players[ai];
             const idle = () => players[ai ^ 1];
-            let queue = [], cur = null, playing = false, loadToken = 0, volume = .75;
+            let queue = [], cur = null, playing = false, loading = false, loadToken = 0, volume = .75;
             let nextReady = null;             // { key } the idle element is preloaded with
             const media = new Map();          // track key -> Promise<objectURL of the full blob>
 
@@ -709,7 +712,7 @@
             function syncShell(type) {
                 if (type === "music-clear") { shell({ type: "music-clear" }); return; }
                 if (!cur) return;
-                shell({ type: "music-sync", state: { title: cur.title, artist: cur.artist, art: artBg(cur), playing, cur: active().currentTime || 0, dur: durOf() } });
+                shell({ type: "music-sync", state: { title: cur.title, artist: cur.artist, art: artBg(cur), playing, loading, cur: active().currentTime || 0, dur: durOf() } });
             }
             function markPlaying() {
                 const k = cur ? keyOf(cur) : null;
@@ -717,7 +720,7 @@
                 document.querySelectorAll(".mu-row").forEach(r => r.classList.toggle("playing", r.dataset.key === k));
                 document.querySelectorAll(".mu-tr").forEach(r => r.classList.toggle("playing", r.dataset.key === k));
             }
-            function setToggle() { toggleUse.setAttribute("href", playing ? "#i-pause" : "#i-play"); }
+            function setToggle() { toggleUse.setAttribute("href", loading ? "#i-loading" : playing ? "#i-pause" : "#i-play"); toggleBtn.classList.toggle("loading", loading); }
             function setNowPlaying(t) {
                 npArt.style.background = grad(t.title + t.artist); npArt.replaceChildren();
                 if (t.artwork) { const img = new Image(), art = t.artwork; img.referrerPolicy = "no-referrer"; img.src = art; img.decode().then(() => { if (cur && cur.artwork === art) npArt.replaceChildren(img); }, () => {}); }
@@ -733,13 +736,14 @@
                 try { idle().pause(); } catch {}
                 cur = track; setNowPlaying(track); markPlaying();
                 npArtist.textContent = "Buffering, or downloading — can take up to a minute";
+                loading = true; setToggle(); syncShell();
                 nextReady = null;
                 try {
                     await playInto(active(), track, token);
                     if (token !== loadToken) return;
                     renderArtistLinks(npArtist, track.artist);
                     prefetchNext(track);
-                } catch (e) { console.warn("[music] playback failed", e); if (token === loadToken) npArtist.textContent = "Couldn't play this track"; }
+                } catch (e) { console.warn("[music] playback failed", e); if (token === loadToken) { loading = false; setToggle(); npArtist.textContent = "Couldn't play this track"; } }
             }
             // natural end: if the idle element is preloaded with the next track, swap to it for a near-gapless hand-off
             function onEnded() {
@@ -764,7 +768,9 @@
 
             players.forEach(a => {
                 a.addEventListener("play", () => { if (a !== active()) return; playing = true; setToggle(); syncShell(); });
-                a.addEventListener("pause", () => { if (a !== active()) return; playing = false; setToggle(); syncShell(); });
+                a.addEventListener("playing", () => { if (a !== active()) return; loading = false; setToggle(); syncShell(); });
+                a.addEventListener("waiting", () => { if (a !== active()) return; loading = true; setToggle(); syncShell(); });
+                a.addEventListener("pause", () => { if (a !== active()) return; playing = false; loading = false; setToggle(); syncShell(); });
                 a.addEventListener("timeupdate", () => { if (a === active()) paint(); });
                 a.addEventListener("ended", () => { if (a === active()) onEnded(); });
                 a.addEventListener("loadedmetadata", () => { if (a === active()) { if (isFinite(a.duration)) durEl.textContent = fmt(a.duration); syncShell(); } });
