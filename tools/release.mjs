@@ -25,7 +25,7 @@ for (const line of readFileSync(join(root, "protected.sha256"), "utf8").split("\
 if (!existsSync(KEY_FILE)) stop("no signing key at " + KEY_FILE + "; run node tools/keygen.mjs or set PAROXYSM_KEY");
 const key = createPrivateKey({ key: JSON.parse(readFileSync(KEY_FILE, "utf8")), format: "jwk" });
 // loader must already trust this key or every install would refuse release
-if (!readFileSync(join(root, "loader-sw.js"), "utf8").includes(createPublicKey(key).export({ format: "jwk" }).x)) stop("loader-sw.js does not list the public key of " + KEY_FILE);
+if (!readFileSync(join(root, "app.js"), "utf8").includes(createPublicKey(key).export({ format: "jwk" }).x)) stop("app.js does not list the public key of " + KEY_FILE);
 const signer = text => sign("sha256", Buffer.from(text), { key, dsaEncoding: "ieee-p1363" }).toString("base64");
 
 const version = readFileSync(join(root, "paroxysm.config.js"), "utf8").match(/version:\s*"([^"]+)"/)?.[1] ?? "unknown";
@@ -41,7 +41,7 @@ git("push origin main");
 console.log("pushed " + git("rev-parse --short HEAD"));
 
 // jsDelivr caches @main for up to 12 hours; files themselves come from @ref and never go stale
-for (const file of ["m.json", "index.svg", "loader-sw.js"]) {
+for (const file of ["m.json", "index.svg", "app.js"]) {
     const url = `https://purge.jsdelivr.net/gh/${owner}/${repo}@main/${file}`;
     try {
         const r = await fetch(url);

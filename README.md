@@ -80,13 +80,13 @@ python -m http.server 8080
 
 Then visit `http://localhost:8080/`. VS Code's Live Server works too.
 
-The service worker (`loader-sw.js`) only serves files whose SHA-256 matches the manifest. Online, when jsDelivr and GitHub can't be reached, it loads Epoxy from the build it already has and fetches the signed manifest and files through a wisp server (the one the shell last used, then the built-in list). It also keeps the last good `index.svg`, so the launcher can open an installed copy when every server is blocked. After you change a file, run `node tools/make-manifest.mjs` (Node 20 or newer, no packages needed); it writes `m.local.json`, which the worker reads first on localhost. If you'd rather skip the checks while you work, add `?dev` to the address. Live Server switches to dev mode on its own, because it changes every HTML file it serves.
+The service worker (`app.js`) only serves files whose SHA-256 matches the manifest. Online, when jsDelivr and GitHub can't be reached, it loads Epoxy from the build it already has and fetches the signed manifest and files through a wisp server (the one the shell last used, then the built-in list). It also keeps the last good `index.svg`, so the launcher can open an installed copy when every server is blocked. After you change a file, run `node tools/make-manifest.mjs` (Node 20 or newer, no packages needed); it writes `m.local.json`, which the worker reads first on localhost. If you'd rather skip the checks while you work, add `?dev` to the address. Live Server switches to dev mode on its own, because it changes every HTML file it serves.
 
 ### How the project is laid out
 
 | Path | What it is |
 |---|---|
-| `index.svg` | The launcher. Opened from disk, it races its servers and embeds the winner in a full-window frame. On the server, it installs `loader-sw.js` and opens the app. A full-page redirect (`?ld=0`) is only the fallback when the frame can't run a service worker |
+| `index.svg` | The launcher. Opened from disk, it races its servers and embeds the winner in a full-window frame. On the server, it installs `app.js` and opens the app. A full-page redirect (`?ld=0`) is only the fallback when the frame can't run a service worker |
 | `index.html`, `newtab.html`, `settings.html`, `paroxysm.css` | The browser shell, the Home page, Settings and the shared styles |
 | `games.html`, `assistant.html`, `music.html`, `changelog.html` | The Games, AI, Music and Changelog pages. Set `MUSIC_API` in `music.html` to your deployed music worker |
 | `paroxysm-changelog.js` | The changelog, newest first. Each version gets one entry: version, date, a short summary, optional `tags` (an array of labels shown as pills next to the version, such as `["Prerelease", "New features"]`; a single `tag` string still works) and `[kind, text]` changes (`added`, `improved`, `fixed`, `removed`). Keep `version` in `paroxysm.config.js` equal to the newest entry |
@@ -95,8 +95,8 @@ The service worker (`loader-sw.js`) only serves files whose SHA-256 matches the 
 | `worker-music/` | A Cloudflare Worker that passes `/api/music/*` on to an [x8rr/music](https://github.com/x8rr/music) backend, so the backend's address stays hidden. Deployed separately; not part of releases. See `worker-music/README.md` |
 | `paroxysm.config.js` | The encoded wisp server list, the version and the credit lines in Settings > About |
 | `paroxysm-settings.js`, `paroxysm-cloak.js`, `paroxysm-rise.js`, `paroxysm-suggest.js`, `newtab-bg.js` | Settings storage, cloaking, the entrance animation, the search suggestion dropdown (suggestions are fetched through the proxy by `index.html`) and the Home background (Color Bends with Three.js from a CDN; its `PROPS` block holds the colours and speed) |
-| `loader-sw.js`, `m.json` | The service worker and the signed release manifest. The worker downloads each release's files from their exact commit, checks them, serves them from its cache and runs the Scramjet controller's worker code inside itself |
-| `paroxysm-adapter.js`, `sw-glue.js`, `paroxysm-transport.js`, `paroxysm-outer.js` | Small layers around the engine: run from any folder, scramble proxied addresses (the controller's `prefix` and `codec`), register `loader-sw.js`, skip view transitions on YouTube, reconnect after a wisp drop, and pass the tab title and icon to the launcher |
+| `app.js`, `m.json` | The service worker and the signed release manifest. The worker downloads each release's files from their exact commit, checks them, serves them from its cache and runs the Scramjet controller's worker code inside itself |
+| `paroxysm-adapter.js`, `sw-glue.js`, `paroxysm-transport.js`, `paroxysm-outer.js` | Small layers around the engine: run from any folder, scramble proxied addresses (the controller's `prefix` and `codec`), register `app.js`, skip view transitions on YouTube, reconnect after a wisp drop, and pass the tab title and icon to the launcher |
 | `scramjet/`, `controller/`, `epoxy/`, `sw.js` | The proxy engine: Scramjet 2.1.0, controller 0.1.0 and Epoxy transport 3.0.2. Leave these alone; `python verify_protected.py` checks them against `protected.sha256` |
 | `apps-script/` | The Google Apps Script launcher (`Code.gs`, `index.html`); not part of releases. Setup steps are in [paroxysm-deploy](https://github.com/lynverix/paroxysm-deploy) |
 | `tools/` | `make-manifest.mjs` (local test manifest), `release.mjs` (publishing), `keygen.mjs` (signing key), `thumbs.py` (wallpaper previews) and `epoxy/` (rebuilds `epoxy/index.js`) |
@@ -119,12 +119,12 @@ The built-in list is in `paroxysm.config.js`. To make new entries, run `python e
 
 Releases are signed, and the service worker refuses anything unsigned, tampered with or older than what it has.
 
-1. Once: run `node tools/keygen.mjs`. It saves the private key to `%USERPROFILE%\.paroxysm\signing-key.json` and prints the public key, which goes into `KEYS` in `loader-sw.js`. Back the key up and never commit it.
+1. Once: run `node tools/keygen.mjs`. It saves the private key to `%USERPROFILE%\.paroxysm\signing-key.json` and prints the public key, which goes into `KEYS` in `app.js`. Back the key up and never commit it.
 2. Every release: add a changelog entry, bump the version, commit, then run `node tools/release.mjs`. Try `--dry-run` first to see what it would do.
 
 The release tool makes sure the working tree is clean, `main` is up to date and the engine files are untouched. Then it writes `m.json` pointing at the current commit, commits and pushes it, and asks jsDelivr to refresh. People get the new version the next time they open paroxysm.
 
-One thing to watch: jsDelivr can take hours to serve a new `loader-sw.js` or `index.svg`, so keep those two compatible with the previous release.
+One thing to watch: jsDelivr can take hours to serve a new `app.js` or `index.svg`, so keep those two compatible with the previous release.
 
 ### The Epoxy build
 

@@ -54,7 +54,7 @@
     </div>
   </foreignObject>
   <script><![CDATA[
-// paroxysm launcher: from disk it finds a server and embeds it; on the server it installs loader-sw.js and opens the app
+// paroxysm launcher: from disk it finds a server and embeds it; on the server it installs app.js and opens the app
 (() => {
     const HOMES = [
         "https://cdn.jsdelivr.net/gh/lynverix/paroxysm@main/",
@@ -204,7 +204,7 @@
         const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
         const dev = local && (query.has("dev") || liveServer()) ? "?dev=1" : "";
         let reg;
-        try { reg = await sw.register("loader-sw.js" + dev, { scope: "./", updateViaCache: "none" }); }
+        try { reg = await sw.register("app.js" + dev, { scope: "./", updateViaCache: "none" }); }
         catch (err) { console.error("[paroxysm] service worker failed:", err); return noWorker(); }
         const worker = reg.installing || reg.waiting;
         if (worker && !reg.active) {

@@ -1,4 +1,4 @@
-// writes m.local.json (sha-256 and size per app file) for testing loader-sw.js on localhost: node tools/make-manifest.mjs
+// writes m.local.json (sha-256 and size per app file) for testing app.js on localhost: node tools/make-manifest.mjs
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export const root = fileURLToPath(new URL("..", import.meta.url));
 
 const SKIP_DIRS = new Set([".git", "tools", "node_modules", "apps-script", "worker", "worker-music"]);
-const SKIP_FILES = new Set(["m.json", "m.local.json", "index.svg", "loader-sw.js", "sw.js", "protected.sha256", ".gitattributes", ".gitignore"]);
+const SKIP_FILES = new Set(["m.json", "m.local.json", "index.svg", "app.js", "sw.js", "protected.sha256", ".gitattributes", ".gitignore"]);
 const SKIP_EXT = [".md", ".py"];
 
 const SW = ["controller/controller.sw.js", "sw-glue.js"];

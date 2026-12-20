@@ -65,7 +65,7 @@
             setTimeout(() => window.paroxysmPill?.("error", "paroxysm couldn't install its files. Reload to try again.", 0));
         };
         let reg;
-        try { reg = await register(base + "loader-sw.js" + (dev ? "?dev=1" : ""), { ...options, scope: base, updateViaCache: "none" }); }
+        try { reg = await register(base + "app.js" + (dev ? "?dev=1" : ""), { ...options, scope: base, updateViaCache: "none" }); }
         catch (err) { fail(err); throw err; }
         // register resolves before install so failed checks appear as redundant worker
         const w = reg.installing;

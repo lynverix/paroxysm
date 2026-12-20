@@ -1,4 +1,4 @@
-// creates release signing key once: node tools/keygen.mjs; private key stays outside repository, public key goes into loader-sw.js
+// creates release signing key once: node tools/keygen.mjs; private key stays outside repository, public key goes into app.js
 import { generateKeyPairSync } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -17,6 +17,6 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     writeFileSync(KEY_FILE, JSON.stringify(privateKey.export({ format: "jwk" })) + "\n", { mode: 0o600 });
     const { x, y } = publicKey.export({ format: "jwk" });
     console.log("private key written to " + KEY_FILE + " (back it up; never commit it)");
-    console.log("public key for KEYS in loader-sw.js:");
+    console.log("public key for KEYS in app.js:");
     console.log(`    { kty: "EC", crv: "P-256", x: "${x}", y: "${y}" }`);
 }
