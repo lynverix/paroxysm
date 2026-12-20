@@ -15,7 +15,11 @@ window.PAROXYSM_CHANGELOG = [
             ["improved", "home shortcuts are round icons in a glass bar, with music added"],
             ["fixed", "the search engine list in settings showing up empty"],
             ["added", "a projects we use list in settings > about that credits the people whose projects paroxysm builds on"],
-            ["improved", "paroxysm opens disguised as google classroom from the very first moment; turn it off in settings > cloaking and it remembers"]
+            ["improved", "paroxysm opens disguised as google classroom from the very first moment; turn it off in settings > cloaking and it remembers"],
+            ["added", "arrows on the music page's rows so you can scroll them without holding shift"],
+            ["improved", "the music page fades in like the rest of paroxysm, and the player and mini player icons are filled now"],
+            ["improved", "a denser waveform behind the mini player"],
+            ["fixed", "the now-playing cover in the music player is square and only shows once it has loaded"]
         ]
     },
     {
