@@ -13,7 +13,7 @@ const HEADS = LOCAL ? ["m.local.json", "m.json"].map(p => urlOf(p))
 const COMMIT = /^[0-9a-f]{40}$/;
 // release signing keys (ECDSA P-256 from tools/keygen.mjs); a second entry allows replacing a key
 const KEYS = [
-    { kty: "EC", crv: "P-256", x: "kDkvoZVSDxPQoA2WK29e4Kl06Ee7CxzyDWEMMADhF1M", y: "--MHVnutqAIT9NRDPmN15QAHV6cph43Kh0o7iJw7wjw" }
+    { kty: "EC", crv: "P-256", x: "E9Nu30SYlCNhk2XC8L1lBOdw3HJ5nYSkPLDudKdLPlI", y: "HvoIb09AQ33dXW-cwdUa6yTL1MS4Jm5AB5URBRBKlUA" }
 ];
 // cdn.jsdelivr.net shared by every repo so caches are namespaced by scope
 const NS = "paroxysm-ld:" + BASE + ":";
